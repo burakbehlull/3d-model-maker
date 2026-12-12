@@ -1,7 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import { open as openDialog } from '@tauri-apps/plugin-dialog';
-import { open as openUrl } from '@tauri-apps/plugin-shell';
 import { useIsTauri } from './useIsTauri';
 
 interface BackendStatus {
@@ -21,13 +18,38 @@ interface HardwareInfo {
   recommended_profile: string;
 }
 
+// Conditional Tauri imports - only load in Tauri context
+let invoke: any;
+let openDialog: any;
+let openUrl: any;
+
+if (typeof window !== 'undefined' && (window as any).__TAURI__) {
+  import('@tauri-apps/api/core').then(module => {
+    invoke = module.invoke;
+  }).catch(() => {
+    console.warn('Tauri core not available');
+  });
+  
+  import('@tauri-apps/plugin-dialog').then(module => {
+    openDialog = module.open;
+  }).catch(() => {
+    console.warn('Tauri dialog plugin not available');
+  });
+  
+  import('@tauri-apps/plugin-shell').then(module => {
+    openUrl = module.open;
+  }).catch(() => {
+    console.warn('Tauri shell plugin not available');
+  });
+}
+
 export function useTauriCommands() {
   const isTauri = useIsTauri();
   const [backendStatus, setBackendStatus] = useState<BackendStatus | null>(null);
 
   // Check backend status periodically
   useEffect(() => {
-    if (!isTauri) return;
+    if (!isTauri || !invoke) return;
 
     const checkStatus = async () => {
       try {
@@ -39,19 +61,18 @@ export function useTauriCommands() {
     };
 
     checkStatus();
-    const interval = setInterval(checkStatus, 5000); // Check every 5 seconds
+    const interval = setInterval(checkStatus, 5000);
 
     return () => clearInterval(interval);
   }, [isTauri]);
 
   const startBackend = useCallback(async () => {
-    if (!isTauri) return;
+    if (!isTauri || !invoke) return;
 
     try {
       const result = await invoke<string>('start_backend');
       console.log('Backend started:', result);
       
-      // Refresh status
       const status = await invoke<BackendStatus>('check_backend_status');
       setBackendStatus(status);
       
@@ -63,13 +84,12 @@ export function useTauriCommands() {
   }, [isTauri]);
 
   const stopBackend = useCallback(async () => {
-    if (!isTauri) return;
+    if (!isTauri || !invoke) return;
 
     try {
       const result = await invoke<string>('stop_backend');
       console.log('Backend stopped:', result);
       
-      // Refresh status
       const status = await invoke<BackendStatus>('check_backend_status');
       setBackendStatus(status);
       
@@ -81,7 +101,7 @@ export function useTauriCommands() {
   }, [isTauri]);
 
   const restartBackend = useCallback(async () => {
-    if (!isTauri) return;
+    if (!isTauri || !invoke) return;
 
     try {
       await stopBackend();
@@ -94,7 +114,7 @@ export function useTauriCommands() {
   }, [isTauri, startBackend, stopBackend]);
 
   const getHardwareInfo = useCallback(async () => {
-    if (!isTauri) return null;
+    if (!isTauri || !invoke) return null;
 
     try {
       return await invoke<HardwareInfo>('get_hardware_info');
@@ -105,7 +125,7 @@ export function useTauriCommands() {
   }, [isTauri]);
 
   const openOutputFolder = useCallback(async () => {
-    if (!isTauri) return;
+    if (!isTauri || !invoke || !openDialog) return;
 
     try {
       const folder = await openDialog({
@@ -123,11 +143,13 @@ export function useTauriCommands() {
     }
   }, [isTauri]);
 
-  const openInBrowser = useCallback(async (url: string = 'http://localhost:8000') => {
+  const openInBrowser = useCallback(async (url: string = 'http://127.0.0.1:8000') => {
     if (!isTauri) {
       window.open(url, '_blank');
       return;
     }
+
+    if (!openUrl) return;
 
     try {
       await openUrl(url);
@@ -138,7 +160,7 @@ export function useTauriCommands() {
   }, [isTauri]);
 
   const openFileInExplorer = useCallback(async (path: string) => {
-    if (!isTauri) return;
+    if (!isTauri || !invoke) return;
 
     try {
       await invoke('open_file_in_explorer', { path });

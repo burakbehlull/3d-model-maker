@@ -3,11 +3,17 @@ echo ========================================
 echo Starting Frontend Dev Server
 echo ========================================
 echo.
+echo Checking dependencies...
+if not exist "node_modules" (
+    echo Installing dependencies...
+    call npm install
+    echo.
+)
+echo.
 echo Frontend URL: http://localhost:5173
 echo.
 echo Press Ctrl+C to stop
 echo ========================================
 echo.
 
-cd frontend
 call npm run dev
