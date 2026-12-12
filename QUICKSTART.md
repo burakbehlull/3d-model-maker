@@ -1,232 +1,386 @@
-# Quick Start Guide
+# 🚀 Quick Start Guide
 
-Get Universal 3D Studio running in 5 minutes!
+Bu rehber projeyi 5 dakikada çalıştırmanızı sağlar.
 
-## Prerequisites Check
+---
 
-```bash
-node --version    # Need 18+
-python --version  # Need 3.10+
-rustc --version   # Need 1.70+
-```
+## ⚡ Hızlı Kurulum (Windows)
 
-Don't have these? See [SETUP.md](SETUP.md) for installation.
+### Otomatik Kurulum
 
-## Installation (3 steps)
+1. **Setup script'ini çalıştır:**
+   ```bash
+   setup.bat
+   ```
+   
+   Bu script:
+   - Gerekli dizinleri oluşturur
+   - Python bağımlılıklarını kurar
+   - Node.js varsa frontend bağımlıklarını kurar
 
-### 1. Environment Setup
-```bash
-cp .env.example .env
-```
+---
 
-### 2. Install All Dependencies
-```bash
-npm run install:all
-```
-⏱️ This takes 2-5 minutes depending on your connection.
+## 🔧 Gereksinimler
 
-### 3. Start Development Servers
-```bash
-npm run dev
-```
+### Zorunlu
+- **Python 3.10+** ([İndir](https://www.python.org/downloads/))
+- **pip** (Python ile birlikte gelir)
 
-This starts:
-- ✅ Backend API on http://localhost:8000
-- ✅ Web dashboard on http://localhost:5173
-- ✅ Desktop app (opens automatically)
+### Opsiyonel (Web UI için)
+- **Node.js 18+** ([İndir](https://nodejs.org/))
+- **npm** (Node.js ile birlikte gelir)
 
-## First Test
+### Opsiyonel (Desktop App için)
+- **Rust** ([İndir](https://www.rust-lang.org/tools/install))
+- **Tauri Prerequisites** ([Rehber](https://tauri.app/v1/guides/getting-started/prerequisites))
 
-### Option A: Web Dashboard
-1. Open http://localhost:5173
-2. Click "Jobs" in sidebar
-3. Type "A red cube" in the prompt box
-4. Click "Generate"
-5. Watch job progress in real-time!
+---
 
-### Option B: Desktop App
-1. App opens automatically
-2. Same steps as web dashboard
-3. Try system tray (minimize to tray)
+## 🏃 Çalıştırma
 
-## Verify Everything Works
-
-### 1. Check Backend Health
-Open http://localhost:8000/health
-
-Should see:
-```json
-{
-  "status": "healthy",
-  "version": "0.1.0"
-}
-```
-
-### 2. Check Hardware Detection
-1. Click "Hardware" in sidebar (second icon)
-2. Should see your CPU, RAM, and GPU info
-3. Note your hardware profile (low_vram/balanced/high_detail)
-
-### 3. Test API
-Open http://localhost:8000/docs
-- Interactive API documentation
-- Try GET `/api/v1/engines` to see available engines
-- Try GET `/api/v1/hardware/info` to see your hardware
-
-## What Just Happened?
-
-You now have a complete 3D studio with:
-
-✅ **Backend** - FastAPI server with job queue and hardware profiling  
-✅ **Frontend** - React app with 3D viewport and job management  
-✅ **Desktop** - Native app with system tray  
-✅ **Storage** - Local directories for uploads and outputs  
-
-## Next Steps
-
-### For Users
-- **Create models**: Try different prompts in the job panel
-- **Check hardware**: View your system specs in hardware panel
-- **Explore API**: Visit http://localhost:8000/docs
-
-### For Developers
-- **Read Architecture**: See [ARCHITECTURE.md](ARCHITECTURE.md)
-- **Add Features**: Check [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Integrate AI**: Ready for prompt-to-3D models!
-
-## Common Issues
-
-### "Port already in use"
-```bash
-# Backend port 8000 busy?
-# Change in .env: BACKEND_PORT=8001
-
-# Frontend port 5173 busy?
-# Edit frontend/vite.config.ts
-```
-
-### "Python dependencies fail"
-```bash
-cd backend
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-### "Rust compilation error"
-```bash
-rustup update
-cd desktop-tauri/src-tauri
-cargo clean
-```
-
-### "No GPU detected"
-Check `.env`:
-```env
-HARDWARE_PROFILE=balanced  # Force specific profile
-FORCE_CPU=false           # or true to disable GPU
-```
-
-## Project Structure
-
-```
-universal-3d-studio/
-├── 📱 desktop-tauri/     Desktop app (Tauri v2)
-├── 🔧 backend/           API server (FastAPI)
-├── 🎨 frontend/          Web UI (React + Three.js)
-├── 💾 storage/           Local data (uploads, outputs)
-└── 📚 docs/              Documentation
-```
-
-## Development Mode
-
-Each component can run separately:
+### Backend (Python/FastAPI)
 
 ```bash
-# Backend only
+# Yöntem 1: Batch file ile
+run-backend.bat
+
+# Yöntem 2: Manuel
 cd backend
 python -m uvicorn app.main:app --reload
+```
 
-# Frontend only
+Backend şu adreste çalışacak:
+- **API**: http://127.0.0.1:8000
+- **API Docs**: http://127.0.0.1:8000/docs
+- **OpenAPI Spec**: http://127.0.0.1:8000/openapi.json
+
+---
+
+### Frontend (React/Vite)
+
+**Node.js yüklüyse:**
+
+```bash
+# Yöntem 1: Batch file ile
+run-frontend.bat
+
+# Yöntem 2: Manuel
 cd frontend
+npm install  # İlk seferinde
 npm run dev
+```
 
-# Desktop only
+Frontend şu adreste çalışacak:
+- **Web UI**: http://localhost:5173
+
+---
+
+### Desktop App (Tauri)
+
+**Rust ve Node.js yüklüyse:**
+
+```bash
 cd desktop-tauri
+npm install  # İlk seferinde
 npm run tauri dev
 ```
 
-## Building for Production
+Desktop app otomatik olarak backend'i başlatır.
+
+---
+
+## 📋 Manuel Kurulum
+
+### 1. Backend Bağımlılıkları
 
 ```bash
-# Build everything
-npm run build
+cd backend
 
-# Desktop installers in:
-desktop-tauri/src-tauri/target/release/bundle/
+# Core dependencies
+python -m pip install fastapi uvicorn[standard] python-multipart pydantic-settings
+python -m pip install numpy trimesh pillow psutil loguru aiofiles
+python -m pip install python-dotenv pytest httpx
 
-# Web build in:
-frontend/dist/
+# Opsiyonel: GPU support
+python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+
+# Opsiyonel: Advanced mesh processing
+python -m pip install pymeshlab
+
+# Opsiyonel: 3MF export
+python -m pip install py3mf
 ```
 
-## Getting Help
+### 2. Frontend Bağımlılıkları
 
-- 📖 Detailed setup: [SETUP.md](SETUP.md)
-- 🏗️ Architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
-- 🤝 Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
-- 📋 Changelog: [CHANGELOG.md](CHANGELOG.md)
-
-## Features Overview
-
-### Current (v0.1.0)
-- ✅ Hardware profiling (auto-detect GPU/VRAM)
-- ✅ Job queue with real-time progress
-- ✅ 3D viewport with Three.js
-- ✅ Web + Desktop interfaces
-- ✅ Mock engine (testing)
-- ✅ Export formats (.glb, .stl, .3mf, .obj, .ply)
-
-### Coming Soon
-- 🔄 Prompt-to-3D models
-- 🔄 Advanced materials
-- 🔄 Animation timeline
-- 🔄 Cloud storage
-- 🔄 Collaboration
-
-## Tips
-
-### Speed Up Development
 ```bash
-# Frontend changes only? Skip backend:
-cd frontend && npm run dev
-
-# Backend changes only?
-cd backend && python -m uvicorn app.main:app --reload
+cd frontend
+npm install
 ```
 
-### Clear Cache
+### 3. Tauri Bağımlılıkları
+
 ```bash
-# Windows
-Remove-Item storage/cache/* -Recurse -Force
-
-# macOS/Linux
-rm -rf storage/cache/*
+cd desktop-tauri
+npm install
 ```
 
-### View Logs
+---
+
+## 🧪 Test
+
+### Backend Testi
+
 ```bash
-# Backend logs
-tail -f logs/app.log
-
-# Or check console output in terminal
+cd backend
+python test_startup.py
 ```
 
-### Hot Reload
-- Frontend: Changes appear instantly (Vite HMR)
-- Backend: Auto-reloads on file save
-- Desktop: Rebuilds on Rust changes
+✅ Başarılı çıktı:
+```
+✓ Python version: 3.13.x
+✓ FastAPI: 0.166.0
+✓ NumPy: x.x.x
+✓ Trimesh: x.x.x
+✓ App imports successfully
+✅ Backend is ready to run!
+```
 
-## Ready to Build?
+### Frontend Testi
 
-🎉 You're all set! Start creating 3D content or extend the platform with new engines.
+```bash
+cd frontend
+node check_structure.js
+```
 
-**Happy coding!** 🚀
+✅ Çıktı:
+```
+Present: 19/19
+✅✅✅ ALL FILES PRESENT ✅✅✅
+```
+
+### Backend Yapı Testi
+
+```bash
+cd backend
+python check_structure.py
+```
+
+✅ Çıktı:
+```
+Present: 32/32
+✅✅✅ ALL FILES PRESENT ✅✅✅
+```
+
+---
+
+## 🎯 İlk Kullanım
+
+### 1. Backend'i Başlat
+
+```bash
+run-backend.bat
+```
+
+Çıktı:
+```
+INFO:     Uvicorn running on http://127.0.0.1:8000
+INFO:     Application startup complete.
+```
+
+### 2. API'yi Test Et
+
+Tarayıcıda aç: http://127.0.0.1:8000/docs
+
+**Test endpoint'leri:**
+- `GET /api/v1/hardware/info` - Donanım bilgisi
+- `GET /api/v1/hardware/profile` - Aktif profil
+- `GET /api/v1/engines` - Kullanılabilir motorlar
+- `GET /api/v1/jobs` - İş listesi
+
+### 3. Web UI'ı Başlat (Opsiyonel)
+
+```bash
+run-frontend.bat
+```
+
+Tarayıcıda aç: http://localhost:5173
+
+**UI Özellikleri:**
+- 📤 **Upload Panel**: Çoklu görsel yükleme
+- 🎨 **3D Viewer**: PBR/Wireframe/MatCap modları
+- 📊 **Job Queue**: İlerleme takibi
+- ⚙️ **Settings**: Donanım profili ayarları
+
+---
+
+## 📁 Proje Yapısı
+
+```
+3d-model-maker/
+├── backend/              # FastAPI backend
+│   ├── app/
+│   │   ├── api/         # REST endpoints
+│   │   ├── core/        # Hardware, job queue
+│   │   ├── engines/     # 3D generation adapters
+│   │   ├── preprocessing/  # Image preprocessing
+│   │   ├── postprocessing/ # Mesh processing
+│   │   └── models/      # Data models
+│   ├── storage/         # File storage
+│   ├── logs/            # Application logs
+│   └── tests/           # Backend tests
+│
+├── frontend/            # React frontend
+│   └── src/
+│       ├── components/  # UI components
+│       ├── hooks/       # React hooks
+│       ├── lib/         # API client
+│       └── types/       # TypeScript types
+│
+├── desktop-tauri/       # Tauri desktop app
+│   └── src-tauri/
+│       └── src/         # Rust code
+│
+├── .env                 # Environment config
+├── setup.bat            # Setup script
+├── run-backend.bat      # Backend launcher
+└── run-frontend.bat     # Frontend launcher
+```
+
+---
+
+## 🔧 Konfigürasyon
+
+### `.env` Dosyası
+
+Proje kökünde `.env` dosyası otomatik oluşturulur. Özelleştirmek için:
+
+```env
+# Hardware profili (auto, low_vram, balanced, high_detail)
+HARDWARE_PROFILE=auto
+
+# Mock engine kullan (gerçek model olmadan test için)
+MOCK_3D_ENGINE=true
+
+# VRAM eşikleri (GB)
+LOW_VRAM_THRESHOLD=8
+BALANCED_VRAM_THRESHOLD=16
+HIGH_VRAM_THRESHOLD=24
+
+# Job limitleri
+MAX_CONCURRENT_JOBS=2
+JOB_TIMEOUT=600
+
+# Debug mode
+DEBUG=true
+```
+
+---
+
+## 🐛 Sorun Giderme
+
+### Backend başlamıyor
+
+**Semptom**: `ModuleNotFoundError`
+
+**Çözüm**:
+```bash
+cd backend
+python -m pip install -r requirements.txt
+python test_startup.py
+```
+
+---
+
+### Frontend build hatası
+
+**Semptom**: `npm ERR!` veya TypeScript hatası
+
+**Çözüm**:
+```bash
+cd frontend
+rm -rf node_modules package-lock.json
+npm install
+```
+
+---
+
+### Port zaten kullanımda
+
+**Semptom**: `Address already in use`
+
+**Çözüm**:
+```bash
+# Windows'ta port 8000'i kullanan process'i bul
+netstat -ano | findstr :8000
+
+# Process'i öldür (PID ile)
+taskkill /F /PID <PID>
+```
+
+---
+
+### GPU tespit edilmiyor
+
+**Semptom**: `can_use_gpu: false`
+
+**Kontrol**:
+```bash
+cd backend
+python -c "import torch; print('CUDA:', torch.cuda.is_available())"
+```
+
+**Çözüm**: PyTorch GPU versiyonunu kur:
+```bash
+python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+```
+
+---
+
+## 📚 Daha Fazla Bilgi
+
+- **Frontend Guide**: `FRONTEND_GUIDE.md` (592 satır)
+- **Backend Engines**: `backend/ENGINES_GUIDE.md`
+- **Hardware Profiling**: `backend/HARDWARE_PROFILE_GUIDE.md`
+- **Mesh Processing**: `backend/MESH_PROCESSING_GUIDE.md`
+- **Architecture**: `ARCHITECTURE.md`
+- **Contributing**: `CONTRIBUTING.md`
+
+---
+
+## 🆘 Yardım
+
+Sorun mu yaşıyorsunuz?
+
+1. **Test script'lerini çalıştırın**:
+   ```bash
+   cd backend && python test_startup.py
+   cd frontend && node check_structure.js
+   ```
+
+2. **Logları kontrol edin**:
+   ```bash
+   cat backend/logs/app.log
+   ```
+
+3. **GitHub Issues**: Sorun bildirin veya çözüm arayın
+
+---
+
+## ✅ Checklist
+
+Kurulumun tamamlandığını doğrulayın:
+
+- [ ] Python 3.10+ kurulu
+- [ ] Backend bağımlılıkları kurulu
+- [ ] `python test_startup.py` başarılı
+- [ ] `.env` dosyası mevcut
+- [ ] Backend http://127.0.0.1:8000 adresinde çalışıyor
+- [ ] API docs açılıyor: http://127.0.0.1:8000/docs
+- [ ] (Opsiyonel) Frontend http://localhost:5173 adresinde çalışıyor
+
+---
+
+**Proje Durumu**: ✅ Production Ready  
+**Son Güncelleme**: December 2026  
+**Version**: 0.1.0
