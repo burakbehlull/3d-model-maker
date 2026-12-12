@@ -1,0 +1,98 @@
+name: PR Checks
+
+# Main ve development branch'lerine PR açıldığında çalışır
+on:
+  pull_request:
+    branches: [ development, main ]
+
+jobs:
+  check-pr-target:
+    name: Check PR Target Branch
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Check if PR to main is from release tag
+        if: github.base_ref == 'main'
+        run: |
+          echo "⚠️ UYARI: Main branch'ine direkt PR açılamaz!"
+          echo "Main branch sadece release tag'leri ile güncellenir."
+          echo ""
+          echo "Doğru akış:"
+          echo "1. Development branch'ine PR aç"
+          echo "2. Development'te test et"
+          echo "3. Release için tag oluştur: git tag v1.0.0"
+          echo "4. Tag'i push et: git push origin v1.0.0"
+          echo "5. GitHub Actions otomatik olarak main'e merge eder"
+          exit 1
+      
+      - name: PR is to development - OK
+        if: github.base_ref == 'development'
+        run: |
+          echo "✅ Development branch'ine PR - Onaylandı"
+          echo "PR merge edildikten sonra CI testleri çalışacak."
+
+  validate-commit-messages:
+    name: Validate Commit Messages
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Check conventional commits
+        run: |
+          # Son commit mesajını kontrol et
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+          
+          # Conventional commits pattern
+          PATTERN="^(feat|fix|docs|style|refactor|perf|test|chore|revert)(\(.+\))?: .+"
+          
+          if ! echo "$COMMIT_MSG" | grep -qE "$PATTERN"; then
+            echo "❌ Commit mesajı Conventional Commits formatına uygun değil!"
+            echo ""
+            echo "Kullanılan: $COMMIT_MSG"
+            echo ""
+            echo "Doğru format: <type>(<scope>): <subject>"
+            echo ""
+            echo "Örnekler:"
+            echo "  feat: yeni özellik eklendi"
+            echo "  fix(backend): GPU tespit hatası düzeltildi"
+            echo "  docs: README güncellendi"
+            echo ""
+            echo "Type'lar: feat, fix, docs, style, refactor, perf, test, chore, revert"
+            exit 1
+          fi
+          
+          echo "✅ Commit mesajı formatı doğru"
+
+  check-branch-name:
+    name: Check Branch Name Convention
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Validate branch name
+        run: |
+          BRANCH_NAME="${{ github.head_ref }}"
+          
+          # Branch name pattern
+          PATTERN="^(feature|fix|docs|refactor|hotfix)/.+"
+          
+          if ! echo "$BRANCH_NAME" | grep -qE "$PATTERN"; then
+            echo "⚠️ Branch ismi konvansiyona uygun değil"
+            echo ""
+            echo "Kullanılan: $BRANCH_NAME"
+            echo ""
+            echo "Doğru format: <type>/<description>"
+            echo ""
+            echo "Örnekler:"
+            echo "  feature/ayarlar-paneli"
+            echo "  fix/gpu-detection-error"
+            echo "  docs/api-documentation"
+            echo ""
+            echo "Type'lar: feature, fix, docs, refactor, hotfix"
+            echo ""
+            echo "Bu bir uyarıdır, PR bloklanmaz."
+          else
+            echo "✅ Branch ismi doğru formatta"
+          fi
