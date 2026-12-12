@@ -1,0 +1,285 @@
+name: Release - Production
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+jobs:
+  create-release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    outputs:
+      upload_url: ${{ steps.create_release.outputs.upload_url }}
+      version: ${{ steps.get_version.outputs.version }}
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Get version from tag
+        id: get_version
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Version: $VERSION"
+      
+      - name: Extract changelog
+        id: changelog
+        run: |
+          VERSION=${{ steps.get_version.outputs.version }}
+          
+          # CHANGELOG.md'den bu versiyonun notlarını çıkar
+          sed -n "/## \[$VERSION\]/,/## \[/p" CHANGELOG.md | sed '1d;$d' > release_notes.txt
+          
+          # Eğer boşsa, genel bir not ekle
+          if [ ! -s release_notes.txt ]; then
+            echo "Universal 3D Studio v$VERSION yayınlandı!" > release_notes.txt
+            echo "" >> release_notes.txt
+            echo "Bu sürümdeki değişiklikler için CHANGELOG.md dosyasına bakın." >> release_notes.txt
+          fi
+          
+          cat release_notes.txt
+      
+      - name: Create GitHub Release
+        id: create_release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref }}
+          release_name: Universal 3D Studio v${{ steps.get_version.outputs.version }}
+          body_path: release_notes.txt
+          draft: false
+          prerelease: false
+
+  build-windows:
+    name: Build Windows (x64)
+    needs: create-release
+    runs-on: windows-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Set up Rust
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+          profile: minimal
+      
+      - name: Install frontend dependencies
+        run: |
+          cd frontend
+          npm ci
+      
+      - name: Build frontend
+        run: |
+          cd frontend
+          npm run build
+      
+      - name: Install Tauri dependencies
+        run: |
+          cd desktop-tauri
+          npm ci
+      
+      - name: Build Tauri app
+        run: |
+          cd desktop-tauri
+          npm run tauri build
+      
+      - name: Compress artifacts
+        run: |
+          cd desktop-tauri/src-tauri/target/release/bundle
+          
+          # MSI installer
+          if (Test-Path "msi/*.msi") {
+            Compress-Archive -Path "msi/*.msi" -DestinationPath "universal-3d-studio-v${{ needs.create-release.outputs.version }}-windows-x64-msi.zip"
+          }
+          
+          # NSIS installer
+          if (Test-Path "nsis/*.exe") {
+            Compress-Archive -Path "nsis/*.exe" -DestinationPath "universal-3d-studio-v${{ needs.create-release.outputs.version }}-windows-x64-setup.zip"
+          }
+      
+      - name: Upload MSI
+        if: hashFiles('desktop-tauri/src-tauri/target/release/bundle/msi/*.msi') != ''
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.create-release.outputs.upload_url }}
+          asset_path: desktop-tauri/src-tauri/target/release/bundle/universal-3d-studio-v${{ needs.create-release.outputs.version }}-windows-x64-msi.zip
+          asset_name: universal-3d-studio-v${{ needs.create-release.outputs.version }}-windows-x64-msi.zip
+          asset_content_type: application/zip
+      
+      - name: Upload Setup EXE
+        if: hashFiles('desktop-tauri/src-tauri/target/release/bundle/nsis/*.exe') != ''
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.create-release.outputs.upload_url }}
+          asset_path: desktop-tauri/src-tauri/target/release/bundle/universal-3d-studio-v${{ needs.create-release.outputs.version }}-windows-x64-setup.zip
+          asset_name: universal-3d-studio-v${{ needs.create-release.outputs.version }}-windows-x64-setup.zip
+          asset_content_type: application/zip
+
+  build-macos:
+    name: Build macOS (Universal)
+    needs: create-release
+    runs-on: macos-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Set up Rust
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+          profile: minimal
+          target: aarch64-apple-darwin
+      
+      - name: Install frontend dependencies
+        run: |
+          cd frontend
+          npm ci
+      
+      - name: Build frontend
+        run: |
+          cd frontend
+          npm run build
+      
+      - name: Install Tauri dependencies
+        run: |
+          cd desktop-tauri
+          npm ci
+      
+      - name: Build Tauri app (Universal)
+        run: |
+          cd desktop-tauri
+          npm run tauri build -- --target universal-apple-darwin
+      
+      - name: Create DMG archive
+        run: |
+          cd desktop-tauri/src-tauri/target/release/bundle/dmg
+          zip -r universal-3d-studio-v${{ needs.create-release.outputs.version }}-macos-universal.dmg.zip *.dmg
+      
+      - name: Upload DMG
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.create-release.outputs.upload_url }}
+          asset_path: desktop-tauri/src-tauri/target/release/bundle/dmg/universal-3d-studio-v${{ needs.create-release.outputs.version }}-macos-universal.dmg.zip
+          asset_name: universal-3d-studio-v${{ needs.create-release.outputs.version }}-macos-universal.dmg.zip
+          asset_content_type: application/zip
+
+  build-linux:
+    name: Build Linux (x64)
+    needs: create-release
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Set up Rust
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+          profile: minimal
+      
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.0-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libssl-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+      
+      - name: Install frontend dependencies
+        run: |
+          cd frontend
+          npm ci
+      
+      - name: Build frontend
+        run: |
+          cd frontend
+          npm run build
+      
+      - name: Install Tauri dependencies
+        run: |
+          cd desktop-tauri
+          npm ci
+      
+      - name: Build Tauri app
+        run: |
+          cd desktop-tauri
+          npm run tauri build
+      
+      - name: Upload DEB
+        if: hashFiles('desktop-tauri/src-tauri/target/release/bundle/deb/*.deb') != ''
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.create-release.outputs.upload_url }}
+          asset_path: desktop-tauri/src-tauri/target/release/bundle/deb/universal-3d-studio_${{ needs.create-release.outputs.version }}_amd64.deb
+          asset_name: universal-3d-studio-v${{ needs.create-release.outputs.version }}-linux-x64.deb
+          asset_content_type: application/x-debian-package
+      
+      - name: Upload AppImage
+        if: hashFiles('desktop-tauri/src-tauri/target/release/bundle/appimage/*.AppImage') != ''
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.create-release.outputs.upload_url }}
+          asset_path: desktop-tauri/src-tauri/target/release/bundle/appimage/universal-3d-studio_${{ needs.create-release.outputs.version }}_amd64.AppImage
+          asset_name: universal-3d-studio-v${{ needs.create-release.outputs.version }}-linux-x64.AppImage
+          asset_content_type: application/x-executable
+
+  update-main:
+    name: Merge to Main Branch
+    needs: [build-windows, build-macos, build-linux]
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Configure Git
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+      
+      - name: Merge to main
+        run: |
+          git checkout main
+          git merge --no-ff ${{ github.ref }} -m "Release v${{ needs.create-release.outputs.version }}"
+          git push origin main

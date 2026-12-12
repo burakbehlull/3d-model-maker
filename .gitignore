@@ -1,0 +1,76 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+ENV/
+.venv
+
+docs
+
+# Build outputs
+dist/
+build/
+*.egg-info/
+target/
+desktop-tauri/src-tauri/target/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Storage (user data)
+storage/uploads/*
+storage/cache/*
+storage/outputs/*
+!storage/uploads/.gitkeep
+!storage/cache/.gitkeep
+!storage/outputs/.gitkeep
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Frontend
+frontend/dist/
+frontend/.turbo/
+frontend/.next/
+
+# Tauri
+desktop-tauri/src-tauri/target/
+desktop-tauri/dist/
+
+# Python
+*.egg
+*.egg-info
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/

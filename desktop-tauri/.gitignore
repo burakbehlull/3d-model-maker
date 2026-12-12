@@ -1,0 +1,25 @@
+# Tauri specific
+src-tauri/target/
+dist/
+
+# Node
+node_modules/
+.pnpm-store/
+
+# Build artifacts
+*.exe
+*.dmg
+*.app
+*.deb
+*.AppImage
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,67 @@
+name: Publish Release Notes
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish-notes:
+    name: Update Release Notes
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      
+      - name: Get release info
+        id: release
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          
+          # Son iki tag'i al
+          CURRENT_TAG=$(git describe --tags --abbrev=0)
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 $CURRENT_TAG^)
+          
+          echo "current_tag=$CURRENT_TAG" >> $GITHUB_OUTPUT
+          echo "previous_tag=$PREVIOUS_TAG" >> $GITHUB_OUTPUT
+      
+      - name: Generate changelog
+        run: |
+          VERSION=${{ steps.release.outputs.version }}
+          CURRENT_TAG=${{ steps.release.outputs.current_tag }}
+          PREVIOUS_TAG=${{ steps.release.outputs.previous_tag }}
+          
+          echo "# Release v$VERSION" > release_notes.md
+          echo "" >> release_notes.md
+          echo "## 🎉 Yenilikler" >> release_notes.md
+          echo "" >> release_notes.md
+          
+          # Commit mesajlarından changelog oluştur
+          git log $PREVIOUS_TAG..$CURRENT_TAG --pretty=format:"- %s" --no-merges >> release_notes.md
+          
+          echo "" >> release_notes.md
+          echo "" >> release_notes.md
+          echo "## 📦 İndirilenler" >> release_notes.md
+          echo "" >> release_notes.md
+          echo "- **Windows**: \`universal-3d-studio-v$VERSION-windows-x64-setup.zip\` veya \`.msi\`" >> release_notes.md
+          echo "- **macOS**: \`universal-3d-studio-v$VERSION-macos-universal.dmg.zip\`" >> release_notes.md
+          echo "- **Linux**: \`universal-3d-studio-v$VERSION-linux-x64.deb\` veya \`.AppImage\`" >> release_notes.md
+          
+          cat release_notes.md
+      
+      - name: Comment on release
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const notes = fs.readFileSync('release_notes.md', 'utf8');
+            
+            await github.rest.repos.updateRelease({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              release_id: context.payload.release.id,
+              body: notes
+            });
