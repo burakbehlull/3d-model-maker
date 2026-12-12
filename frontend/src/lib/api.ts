@@ -45,6 +45,9 @@ export const jobsApi = {
       formData.append('images', image);
     });
     
+    // Add engine (required by backend)
+    formData.append('engine', params.engine || 'mock');
+    
     // Add parameters
     if (params.hardware_profile) {
       formData.append('hardware_profile', params.hardware_profile);

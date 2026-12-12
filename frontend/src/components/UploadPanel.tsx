@@ -16,6 +16,7 @@ interface UploadPanelProps {
 
 export function UploadPanel({ onGenerate, isGenerating }: UploadPanelProps) {
   const [images, setImages] = useState<ImageUpload[]>([]);
+  const [engine, setEngine] = useState<string>('mock'); // Add engine selection
   const [hardwareProfile, setHardwareProfile] = useState<HardwareProfile>('balanced');
   const [textureResolution, setTextureResolution] = useState(1024);
   const [withBackgroundRemoval, setWithBackgroundRemoval] = useState(true);
@@ -56,6 +57,7 @@ export function UploadPanel({ onGenerate, isGenerating }: UploadPanelProps) {
 
     onGenerate({
       images: images.map((img) => img.file),
+      engine: engine, // Add engine parameter
       hardware_profile: hardwareProfile,
       texture_resolution: textureResolution,
       with_background_removal: withBackgroundRemoval,

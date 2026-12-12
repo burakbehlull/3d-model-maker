@@ -107,6 +107,7 @@ export interface ImageUpload {
 // Job creation params for image-to-3D
 export interface ImageTo3DParams {
   images: File[];
+  engine?: string; // 3D generation engine (default: 'mock')
   hardware_profile?: HardwareProfile;
   texture_resolution?: number;
   with_background_removal?: boolean;
