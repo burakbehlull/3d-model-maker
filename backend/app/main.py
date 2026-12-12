@@ -10,20 +10,29 @@ import sys
 from app.config import settings
 from app.api.v1 import router as api_v1_router
 
-# Configure logging
+# Configure logging with UTF-8 support
+import locale
+import io
+
+# Set UTF-8 for Windows console
+if sys.platform == 'win32':
+    try:
+        import codecs
+        sys.stdout = codecs.getwriter('utf-8')(sys.stdout.detach())
+    except:
+        pass
+
 logger.remove()
 logger.add(
     sys.stdout,
     format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan> - <level>{message}</level>",
     level=settings.log_level,
-    encoding='utf-8',
 )
 logger.add(
     settings.log_file,
     rotation="10 MB",
     retention="1 week",
     level=settings.log_level,
-    encoding='utf-8',
 )
 
 # Create FastAPI app
