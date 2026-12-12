@@ -1,6 +1,7 @@
 """Job management endpoints"""
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Query
+from fastapi.responses import FileResponse
 from typing import List, Optional
 from loguru import logger
 import shutil
@@ -9,6 +10,7 @@ from pathlib import Path
 from app.models.job import Job, JobParameters, JobStatus
 from app.core.job_queue import job_queue
 from app.config import settings
+from app.postprocessing.mesh_exporter import mesh_exporter
 
 router = APIRouter()
 
@@ -167,3 +169,116 @@ async def cancel_job(job_id: str):
         )
     
     return {"status": "cancelled", "job_id": job_id, "message": "Job cancelled successfully"}
+
+
+@router.get("/{job_id}/export")
+async def export_job_result(
+    job_id: str,
+    format: str = Query("glb", description="Export format: glb, stl, obj, ply, 3mf")
+):
+    """
+    Export job result in specified format
+    
+    Converts the original GLB output to the requested format and returns it as a downloadable file.
+    
+    Supported formats:
+    - glb: Original GLB file (default)
+    - stl: STL for 3D printing (binary)
+    - obj: Wavefront OBJ (universal)
+    - ply: PLY format (binary)
+    - 3mf: 3D Manufacturing Format (3D printing)
+    """
+    # Get job
+    job = await job_queue.get_job(job_id)
+    
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+    
+    # Check if job is completed
+    if job.status != JobStatus.COMPLETED:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Job is not completed yet. Current status: {job.status.value}"
+        )
+    
+    # Check if result exists
+    if not job.result or not job.result.output_file:
+        raise HTTPException(
+            status_code=404,
+            detail="Job result file not found"
+        )
+    
+    original_file = Path(job.result.output_file)
+    
+    if not original_file.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Output file not found: {original_file}"
+        )
+    
+    # Validate format
+    format = format.lower()
+    if format not in mesh_exporter.SUPPORTED_FORMATS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported format: {format}. Supported: {', '.join(mesh_exporter.SUPPORTED_FORMATS)}"
+        )
+    
+    # If requesting original format, return directly
+    original_format = original_file.suffix[1:].lower()  # Remove leading dot
+    if format == original_format or (format == 'gltf' and original_format == 'glb'):
+        logger.info(f"Serving original file: {original_file}")
+        return FileResponse(
+            path=str(original_file),
+            media_type=_get_media_type(format),
+            filename=f"{job_id}.{format}"
+        )
+    
+    # Convert to requested format
+    try:
+        logger.info(f"Converting {original_file} to {format}")
+        
+        # Create export filename
+        export_dir = settings.storage_outputs / "exports"
+        export_dir.mkdir(exist_ok=True)
+        
+        export_file = export_dir / f"{job_id}_export.{format}"
+        
+        # Convert
+        converted_path = mesh_exporter.convert_format(
+            input_path=str(original_file),
+            output_path=str(export_file),
+            output_format=format,
+            process=False  # Don't reprocess, already processed
+        )
+        
+        logger.info(f"Conversion complete: {converted_path}")
+        
+        # Return converted file
+        return FileResponse(
+            path=str(converted_path),
+            media_type=_get_media_type(format),
+            filename=f"{job_id}.{format}"
+        )
+        
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Export conversion failed: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to convert to {format}: {str(e)}"
+        )
+
+
+def _get_media_type(format: str) -> str:
+    """Get media type for format"""
+    media_types = {
+        "glb": "model/gltf-binary",
+        "gltf": "model/gltf+json",
+        "stl": "model/stl",
+        "obj": "model/obj",
+        "ply": "model/ply",
+        "3mf": "model/3mf",
+    }
+    return media_types.get(format.lower(), "application/octet-stream")

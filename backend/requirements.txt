@@ -22,6 +22,12 @@ numpy==1.26.3
 trimesh==4.0.8
 pillow==10.2.0
 
+# Optional: PyMeshLab for advanced mesh processing
+# pymeshlab>=2022.2  # Uncomment for advanced mesh repair
+
+# Optional: py3mf for 3MF export
+# py3mf  # Uncomment for 3D Manufacturing Format support
+
 # Background removal (optional)
 # rembg>=2.0.50  # Uncomment to enable rembg
 # transformers>=4.35.0  # Uncomment for BiRefNet support
