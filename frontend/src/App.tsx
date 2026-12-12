@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { Sidebar } from './components/Sidebar';
 import { ModelViewer } from './components/ModelViewer';
 import { JobPanel } from './components/JobPanel';
@@ -8,13 +8,39 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { UploadPanel } from './components/UploadPanel';
 import { useIsTauri } from './hooks/useIsTauri';
 import { jobsApi } from './lib/api';
-import type { ExportFormat } from './types';
+import type { ExportFormat, Job } from './types';
 
 function App() {
   const [activePanel, setActivePanel] = useState<'upload' | 'jobs' | 'hardware' | 'settings'>('upload');
   const [currentModelUrl, setCurrentModelUrl] = useState<string | undefined>(undefined);
+  const [currentJobId, setCurrentJobId] = useState<string | undefined>(undefined);
   const isTauri = useIsTauri();
   const queryClient = useQueryClient();
+
+  // Fetch jobs to monitor completion
+  const { data: jobs = [] } = useQuery({
+    queryKey: ['jobs'],
+    queryFn: jobsApi.list,
+    refetchInterval: 2000,
+  });
+
+  // Auto-load completed model
+  useEffect(() => {
+    if (jobs.length === 0) return;
+
+    // Find most recent completed job
+    const completedJob = jobs.find((job: Job) => 
+      job.status === 'completed' && job.result?.output_file
+    );
+
+    if (completedJob && completedJob.result?.output_file) {
+      // Build model URL from backend
+      const modelUrl = `http://127.0.0.1:8000/${completedJob.result.output_file.replace(/\\/g, '/')}`;
+      setCurrentModelUrl(modelUrl);
+      setCurrentJobId(completedJob.id);
+      console.log('Loading model:', modelUrl);
+    }
+  }, [jobs]);
 
   // Create job from images
   const createJobMutation = useMutation({
@@ -22,14 +48,22 @@ function App() {
     onSuccess: (job) => {
       queryClient.invalidateQueries({ queryKey: ['jobs'] });
       setActivePanel('jobs');
-      // TODO: Poll for job completion and load model
       console.log('Job created:', job.id);
     },
   });
 
   const handleExport = async (format: ExportFormat) => {
-    // TODO: Get current job ID
-    console.log('Export as:', format);
+    if (!currentJobId) {
+      console.error('No job selected for export');
+      return;
+    }
+    
+    try {
+      await jobsApi.downloadExport(currentJobId, format);
+      console.log('Exported as:', format);
+    } catch (error) {
+      console.error('Export failed:', error);
+    }
   };
 
   return (

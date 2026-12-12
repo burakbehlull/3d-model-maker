@@ -96,6 +96,13 @@ async def root():
 # Include API v1 routes
 app.include_router(api_v1_router, prefix="/api/v1")
 
+# Serve storage directory for model downloads
+try:
+    app.mount("/storage", StaticFiles(directory="storage"), name="storage")
+    logger.info("Serving storage files from /storage")
+except Exception as e:
+    logger.warning(f"Storage not mounted: {e}")
+
 # Serve static files (frontend build) if available
 # This allows the backend to serve the web dashboard
 try:
