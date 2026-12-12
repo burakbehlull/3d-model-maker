@@ -74,24 +74,34 @@ class MeshProcessor:
         # Remove duplicate vertices
         mesh.merge_vertices()
         
-        # Remove degenerate faces (faces with area near zero or duplicate vertices)
-        # Trimesh doesn't have remove_degenerate_faces(), but we can filter manually
+        # Remove degenerate and duplicate faces manually
+        # Trimesh doesn't have remove_degenerate_faces() or remove_duplicate_faces()
+        # We need to filter them manually
+        
         valid_faces = []
+        seen_faces = set()
+        
         for face in mesh.faces:
-            # Check if face has duplicate vertices
-            if len(set(face)) == 3:
-                valid_faces.append(face)
+            # Skip degenerate faces (faces with duplicate vertices)
+            if len(set(face)) != 3:
+                continue
+            
+            # Skip duplicate faces (same vertices in any order)
+            sorted_face = tuple(sorted(face))
+            if sorted_face in seen_faces:
+                continue
+            
+            seen_faces.add(sorted_face)
+            valid_faces.append(face)
         
         if len(valid_faces) < len(mesh.faces):
+            faces_removed = len(mesh.faces) - len(valid_faces)
             mesh = trimesh.Trimesh(
                 vertices=mesh.vertices,
                 faces=np.array(valid_faces),
                 process=False
             )
-            logger.debug(f"Removed {len(mesh.faces) - len(valid_faces)} degenerate faces")
-        
-        # Remove duplicate faces
-        mesh.remove_duplicate_faces()
+            logger.debug(f"Removed {faces_removed} degenerate/duplicate faces")
         
         # Remove unreferenced vertices
         mesh.remove_unreferenced_vertices()
