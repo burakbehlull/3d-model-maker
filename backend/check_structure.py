@@ -28,6 +28,9 @@ def check_structure():
         "app/preprocessing/__init__.py",
         "app/preprocessing/background_removal.py",
         "app/preprocessing/image_utils.py",
+        "app/postprocessing/__init__.py",
+        "app/postprocessing/mesh_processor.py",
+        "app/postprocessing/mesh_exporter.py",
         "app/api/__init__.py",
         "app/api/v1/__init__.py",
         "app/api/v1/jobs.py",
@@ -36,6 +39,7 @@ def check_structure():
         "requirements.txt",
         "ENGINES_GUIDE.md",
         "HARDWARE_PROFILE_GUIDE.md",
+        "MESH_PROCESSING_GUIDE.md",
     ]
     
     missing = []
