@@ -42,8 +42,7 @@
         "fullscreen": false,
         "decorations": true,
         "transparent": false,
-        "skipTaskbar": false,
-        "fileDropEnabled": true
+        "skipTaskbar": false
       }
     ],
     "security": {
