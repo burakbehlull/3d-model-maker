@@ -152,6 +152,54 @@ async fn check_backend_status(state: State<'_, AppState>) -> Result<BackendStatu
 }
 
 #[tauri::command]
+async fn open_output_folder() -> Result<String, String> {
+    // Get user's documents folder
+    let output_path = dirs::document_dir()
+        .ok_or("Could not find documents directory")?
+        .join("3D-Model-Maker")
+        .join("output");
+    
+    // Create if doesn't exist
+    std::fs::create_dir_all(&output_path).map_err(|e| e.to_string())?;
+    
+    // Open in file explorer
+    open_file_in_explorer(output_path.to_string_lossy().to_string()).await?;
+    
+    Ok(output_path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+async fn open_in_browser(url: Option<String>) -> Result<(), String> {
+    let target_url = url.unwrap_or_else(|| "http://127.0.0.1:8000".to_string());
+    
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(&["/C", "start", &target_url])
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(&target_url)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&target_url)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    
+    Ok(())
+}
+
+#[tauri::command]
 async fn open_folder_dialog() -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
     
@@ -268,6 +316,8 @@ fn main() {
             start_backend,
             stop_backend,
             check_backend_status,
+            open_output_folder,
+            open_in_browser,
             open_folder_dialog,
             open_file_in_explorer,
         ])

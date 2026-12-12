@@ -1,14 +1,36 @@
 import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './components/Sidebar';
-import { ViewportCanvas } from './components/ViewportCanvas';
+import { ModelViewer } from './components/ModelViewer';
 import { JobPanel } from './components/JobPanel';
 import { HardwarePanel } from './components/HardwarePanel';
 import { SettingsPanel } from './components/SettingsPanel';
+import { UploadPanel } from './components/UploadPanel';
 import { useIsTauri } from './hooks/useIsTauri';
+import { jobsApi } from './lib/api';
+import type { ExportFormat } from './types';
 
 function App() {
-  const [activePanel, setActivePanel] = useState<'jobs' | 'hardware' | 'settings' | null>('jobs');
+  const [activePanel, setActivePanel] = useState<'upload' | 'jobs' | 'hardware' | 'settings'>('upload');
+  const [currentModelUrl, setCurrentModelUrl] = useState<string | undefined>(undefined);
   const isTauri = useIsTauri();
+  const queryClient = useQueryClient();
+
+  // Create job from images
+  const createJobMutation = useMutation({
+    mutationFn: jobsApi.createFromImages,
+    onSuccess: (job) => {
+      queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      setActivePanel('jobs');
+      // TODO: Poll for job completion and load model
+      console.log('Job created:', job.id);
+    },
+  });
+
+  const handleExport = async (format: ExportFormat) => {
+    // TODO: Get current job ID
+    console.log('Export as:', format);
+  };
 
   return (
     <div className="flex h-screen bg-gray-900 text-gray-100">
@@ -28,10 +50,10 @@ function App() {
           
           <div className="flex items-center gap-4">
             <div className="text-sm">
-              <span className="text-gray-400">Status:</span>
+              <span className="text-gray-400">Backend:</span>
               <span className="ml-2 inline-flex items-center">
                 <span className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></span>
-                <span className="text-green-400">Ready</span>
+                <span className="text-green-400">Connected</span>
               </span>
             </div>
           </div>
@@ -41,17 +63,21 @@ function App() {
         <div className="flex-1 flex overflow-hidden">
           {/* 3D Viewport */}
           <div className="flex-1 relative">
-            <ViewportCanvas />
+            <ModelViewer modelUrl={currentModelUrl} onExport={handleExport} />
           </div>
 
           {/* Right Panel */}
-          {activePanel && (
-            <div className="w-96 bg-gray-800 border-l border-gray-700 overflow-hidden">
-              {activePanel === 'jobs' && <JobPanel />}
-              {activePanel === 'hardware' && <HardwarePanel />}
-              {activePanel === 'settings' && <SettingsPanel />}
-            </div>
-          )}
+          <div className="w-96 bg-gray-800 border-l border-gray-700 overflow-hidden">
+            {activePanel === 'upload' && (
+              <UploadPanel 
+                onGenerate={createJobMutation.mutate} 
+                isGenerating={createJobMutation.isPending}
+              />
+            )}
+            {activePanel === 'jobs' && <JobPanel />}
+            {activePanel === 'hardware' && <HardwarePanel />}
+            {activePanel === 'settings' && <SettingsPanel />}
+          </div>
         </div>
       </div>
     </div>

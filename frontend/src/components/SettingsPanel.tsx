@@ -1,8 +1,22 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Settings, Save, RotateCcw, Zap, Cpu, AlertCircle } from 'lucide-react';
+import { 
+  Settings, 
+  Save, 
+  RotateCcw, 
+  Zap, 
+  Cpu, 
+  AlertCircle,
+  Power,
+  RefreshCw,
+  FolderOpen,
+  ExternalLink,
+  CheckCircle,
+  XCircle,
+} from 'lucide-react';
 import clsx from 'clsx';
 import { hardwareApi } from '@/lib/api';
+import { useTauriCommands } from '@/hooks/useTauriCommands';
 import type { HardwareProfile } from '@/types';
 
 interface SettingsData {
@@ -16,6 +30,7 @@ interface SettingsData {
 
 export function SettingsPanel() {
   const queryClient = useQueryClient();
+  const tauri = useTauriCommands();
   
   const { data: hardwareInfo } = useQuery({
     queryKey: ['hardware-info'],
@@ -117,6 +132,94 @@ export function SettingsPanel() {
       </div>
 
       <div className="p-4 space-y-6">
+        {/* Tauri Desktop Controls */}
+        {tauri.isTauri && (
+          <div className="space-y-3">
+            <h3 className="font-semibold flex items-center gap-2">
+              <Power className="w-4 h-4 text-primary-500" />
+              Backend Service (Desktop)
+            </h3>
+
+            {/* Backend Status */}
+            <div className="p-4 bg-gray-700 rounded-lg">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-medium">Service Status</span>
+                <div className="flex items-center gap-2">
+                  {tauri.backendStatus?.healthy ? (
+                    <>
+                      <CheckCircle className="w-4 h-4 text-green-400" />
+                      <span className="text-sm text-green-400">Running</span>
+                    </>
+                  ) : tauri.backendStatus?.running ? (
+                    <>
+                      <AlertCircle className="w-4 h-4 text-yellow-400" />
+                      <span className="text-sm text-yellow-400">Starting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-400">Stopped</span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {tauri.backendStatus?.url && (
+                <div className="text-xs text-gray-400 mb-3">
+                  URL: <code className="bg-gray-800 px-2 py-1 rounded">{tauri.backendStatus.url}</code>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => tauri.startBackend()}
+                  disabled={tauri.backendStatus?.running}
+                  className="flex items-center justify-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-lg text-sm transition-colors"
+                >
+                  <Power className="w-4 h-4" />
+                  Start
+                </button>
+                <button
+                  onClick={() => tauri.stopBackend()}
+                  disabled={!tauri.backendStatus?.running}
+                  className="flex items-center justify-center gap-2 px-3 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-lg text-sm transition-colors"
+                >
+                  <Power className="w-4 h-4" />
+                  Stop
+                </button>
+                <button
+                  onClick={() => tauri.restartBackend()}
+                  disabled={!tauri.backendStatus?.running}
+                  className="flex items-center justify-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-lg text-sm transition-colors col-span-2"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Restart
+                </button>
+              </div>
+            </div>
+
+            {/* Desktop Actions */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => tauri.openOutputFolder()}
+                className="flex items-center justify-center gap-2 px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors"
+              >
+                <FolderOpen className="w-4 h-4" />
+                Output Folder
+              </button>
+              <button
+                onClick={() => tauri.openInBrowser()}
+                className="flex items-center justify-center gap-2 px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" />
+                Open in Browser
+              </button>
+            </div>
+
+            <div className="h-px bg-gray-700" />
+          </div>
+        )}
+
         {/* Current Hardware Status */}
         <div className="p-4 bg-gray-700 rounded-lg">
           <h3 className="font-semibold mb-3 flex items-center gap-2">

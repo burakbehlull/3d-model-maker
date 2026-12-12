@@ -1,15 +1,16 @@
-import { Layers, Settings, Cpu, FileBox } from 'lucide-react';
+import { Upload, Layers, Settings, Cpu, FileBox } from 'lucide-react';
 import clsx from 'clsx';
 
 interface SidebarProps {
-  activePanel: 'jobs' | 'hardware' | 'settings' | null;
-  onPanelChange: (panel: 'jobs' | 'hardware' | 'settings' | null) => void;
+  activePanel: 'upload' | 'jobs' | 'hardware' | 'settings';
+  onPanelChange: (panel: 'upload' | 'jobs' | 'hardware' | 'settings') => void;
 }
 
 export function Sidebar({ activePanel, onPanelChange }: SidebarProps) {
   const buttons = [
-    { id: 'jobs' as const, icon: Layers, label: 'İşler' },
-    { id: 'hardware' as const, icon: Cpu, label: 'Donanım' },
+    { id: 'upload' as const, icon: Upload, label: 'Create' },
+    { id: 'jobs' as const, icon: Layers, label: 'Jobs' },
+    { id: 'hardware' as const, icon: Cpu, label: 'Hardware' },
   ];
 
   return (
@@ -23,7 +24,7 @@ export function Sidebar({ activePanel, onPanelChange }: SidebarProps) {
       {buttons.map((button) => (
         <button
           key={button.id}
-          onClick={() => onPanelChange(activePanel === button.id ? null : button.id)}
+          onClick={() => onPanelChange(button.id)}
           className={clsx(
             'w-12 h-12 rounded-lg flex items-center justify-center transition-colors relative group',
             activePanel === button.id
@@ -44,20 +45,20 @@ export function Sidebar({ activePanel, onPanelChange }: SidebarProps) {
       {/* Settings at bottom */}
       <div className="mt-auto">
         <button
-          onClick={() => onPanelChange(activePanel === 'settings' ? null : 'settings')}
+          onClick={() => onPanelChange('settings')}
           className={clsx(
             'w-12 h-12 rounded-lg flex items-center justify-center transition-colors relative group',
             activePanel === 'settings'
               ? 'bg-primary-600 text-white'
               : 'text-gray-400 hover:bg-gray-700 hover:text-white'
           )}
-          title="Ayarlar"
+          title="Settings"
         >
           <Settings className="w-6 h-6" />
           
           {/* Tooltip */}
           <span className="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-            Ayarlar
+            Settings
           </span>
         </button>
       </div>

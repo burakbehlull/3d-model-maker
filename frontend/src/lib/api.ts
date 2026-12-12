@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Job, JobParameters, HardwareInfo, ProfileSettings } from '@/types';
+import type { Job, JobParameters, HardwareInfo, ProfileSettings, ImageTo3DParams, ExportFormat } from '@/types';
 
 // Auto-detect API base URL
 const getApiBaseUrl = () => {
@@ -37,12 +37,62 @@ export const jobsApi = {
     return response.data;
   },
 
+  createFromImages: async (params: ImageTo3DParams): Promise<Job> => {
+    const formData = new FormData();
+    
+    // Add images
+    params.images.forEach((image, index) => {
+      formData.append('images', image);
+    });
+    
+    // Add parameters
+    if (params.hardware_profile) {
+      formData.append('hardware_profile', params.hardware_profile);
+    }
+    if (params.texture_resolution) {
+      formData.append('texture_resolution', params.texture_resolution.toString());
+    }
+    if (params.with_background_removal !== undefined) {
+      formData.append('with_background_removal', params.with_background_removal.toString());
+    }
+    if (params.quality_preset) {
+      formData.append('quality_preset', params.quality_preset);
+    }
+    
+    const response = await api.post('/api/v1/jobs/image-to-3d', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
+
   cancel: async (id: string): Promise<void> => {
     await api.post(`/api/v1/jobs/${id}/cancel`);
   },
 
   delete: async (id: string): Promise<void> => {
     await api.delete(`/api/v1/jobs/${id}`);
+  },
+
+  export: async (id: string, format: ExportFormat): Promise<Blob> => {
+    const response = await api.get(`/api/v1/jobs/${id}/export`, {
+      params: { format },
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  downloadExport: async (id: string, format: ExportFormat, filename?: string): Promise<void> => {
+    const blob = await jobsApi.export(id, format);
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename || `model_${id}.${format}`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
   },
 };
 

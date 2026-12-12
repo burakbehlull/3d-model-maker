@@ -1,5 +1,13 @@
 // Job types
-export type JobStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+export type JobStatus = 
+  | 'queued' 
+  | 'preprocessing' 
+  | 'generating_mesh' 
+  | 'texturing' 
+  | 'exporting' 
+  | 'completed' 
+  | 'failed' 
+  | 'cancelled';
 
 export interface JobParameters {
   engine: string;
@@ -81,4 +89,26 @@ export interface EngineInfo {
   name: string;
   display_name: string;
   capabilities: EngineCapabilities;
+}
+
+// View modes for 3D preview
+export type ViewMode = 'pbr' | 'wireframe' | 'matcap';
+
+// Export formats
+export type ExportFormat = 'glb' | 'stl' | 'obj' | 'ply' | '3mf';
+
+// Upload types
+export interface ImageUpload {
+  file: File;
+  preview: string;
+  id: string;
+}
+
+// Job creation params for image-to-3D
+export interface ImageTo3DParams {
+  images: File[];
+  hardware_profile?: HardwareProfile;
+  texture_resolution?: number;
+  with_background_removal?: boolean;
+  quality_preset?: 'fast' | 'balanced' | 'quality';
 }
