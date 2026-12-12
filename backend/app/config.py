@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     # 3D Engine
     default_output_format: str = "glb"
     supported_formats: str = "glb,stl,3mf,obj,ply"
+    mock_3d_engine: bool = False  # Use only mock engine for testing
     
     # Logging
     log_level: str = "INFO"

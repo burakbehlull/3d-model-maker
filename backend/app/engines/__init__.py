@@ -1,5 +1,6 @@
 """3D Engine registry and management"""
 
+import os
 from typing import Dict, Optional, List
 from loguru import logger
 
@@ -30,10 +31,25 @@ def list_engines() -> List[BaseEngine]:
 # Register built-in engines
 register_engine(MockEngine())
 
-# Future engines can be registered here:
-# register_engine(PromptToMeshEngine())
-# register_engine(Image23DEngine())
-# register_engine(NeRFEngine())
+# Register real engines if available and not in mock mode
+MOCK_MODE = os.getenv("MOCK_3D_ENGINE", "false").lower() == "true"
+
+if not MOCK_MODE:
+    # Try to register Trellis
+    try:
+        from app.engines.adapters.trellis_adapter import TrellisAdapter
+        register_engine(TrellisAdapter())
+    except Exception as e:
+        logger.info(f"Trellis adapter not available: {e}")
+    
+    # Try to register Hunyuan3D
+    try:
+        from app.engines.adapters.hunyuan3d_adapter import Hunyuan3DAdapter
+        register_engine(Hunyuan3DAdapter())
+    except Exception as e:
+        logger.info(f"Hunyuan3D adapter not available: {e}")
+else:
+    logger.info("MOCK_3D_ENGINE=true: Only MockEngine will be available")
 
 
 __all__ = [
