@@ -6,6 +6,7 @@ from loguru import logger
 
 from app.models.hardware import HardwareInfo, HardwareProfile, GPUInfo, ProfileSettings
 from app.config import settings
+from app.core.memory_manager import memory_manager
 
 
 class HardwareDetector:
@@ -13,9 +14,40 @@ class HardwareDetector:
     
     @staticmethod
     def get_gpu_info() -> List[GPUInfo]:
-        """Detect available GPUs"""
+        """Detect available GPUs with VRAM information"""
         gpus = []
         
+        # Try PyTorch CUDA detection first (most reliable for VRAM)
+        try:
+            import torch
+            if torch.cuda.is_available():
+                for i in range(torch.cuda.device_count()):
+                    props = torch.cuda.get_device_properties(i)
+                    name = torch.cuda.get_device_name(i)
+                    
+                    # Get current memory usage
+                    allocated = torch.cuda.memory_allocated(i)
+                    reserved = torch.cuda.memory_reserved(i)
+                    total = props.total_memory
+                    
+                    gpus.append(GPUInfo(
+                        name=name,
+                        memory_total=total,
+                        memory_used=allocated,
+                        memory_free=total - allocated,
+                        uuid=f"cuda:{i}",
+                        driver_version=torch.version.cuda or "unknown",
+                    ))
+                
+                logger.info(f"Detected {len(gpus)} GPU(s) via PyTorch CUDA")
+                return gpus
+                
+        except ImportError:
+            logger.debug("PyTorch not available, trying GPUtil")
+        except Exception as e:
+            logger.warning(f"PyTorch GPU detection failed: {e}")
+        
+        # Fallback to GPUtil
         try:
             import GPUtil
             gpu_list = GPUtil.getGPUs()
@@ -30,10 +62,10 @@ class HardwareDetector:
                     driver_version=gpu.driver,
                 ))
             
-            logger.info(f"Detected {len(gpus)} GPU(s)")
+            logger.info(f"Detected {len(gpus)} GPU(s) via GPUtil")
             
         except Exception as e:
-            logger.warning(f"GPU detection failed: {e}")
+            logger.warning(f"GPUtil detection failed: {e}")
             # Return empty list - will fall back to CPU
         
         return gpus
@@ -65,7 +97,14 @@ class HardwareDetector:
     
     @staticmethod
     def determine_profile(gpus: List[GPUInfo], total_ram: int) -> HardwareProfile:
-        """Determine recommended hardware profile"""
+        """
+        Determine recommended hardware profile based on VRAM
+        
+        VRAM Guidelines:
+        - <= 8GB: low_vram (conservative, slower but stable)
+        - 10-12GB: balanced (good quality and performance)
+        - >= 16GB: high_detail (maximum quality)
+        """
         
         # If manual override is set
         if settings.hardware_profile != "auto":
@@ -74,20 +113,37 @@ class HardwareDetector:
             except ValueError:
                 logger.warning(f"Invalid hardware_profile '{settings.hardware_profile}', using auto")
         
-        # Calculate total VRAM
+        # No GPU detected - use low_vram profile for CPU fallback
+        if not gpus:
+            logger.info("No GPU detected - using low_vram profile (CPU mode)")
+            return HardwareProfile.LOW_VRAM
+        
+        # Calculate total VRAM across all GPUs
         total_vram = sum(gpu.memory_total for gpu in gpus)
         vram_gb = total_vram / (1024 ** 3)
         ram_gb = total_ram / (1024 ** 3)
         
-        logger.info(f"Hardware: {vram_gb:.1f}GB VRAM, {ram_gb:.1f}GB RAM")
+        logger.info(f"Hardware detected: {vram_gb:.1f}GB VRAM, {ram_gb:.1f}GB System RAM, {len(gpus)} GPU(s)")
         
-        # Determine profile based on VRAM
-        if vram_gb >= settings.high_vram_threshold:
-            return HardwareProfile.HIGH_DETAIL
-        elif vram_gb >= settings.low_vram_threshold:
-            return HardwareProfile.BALANCED
-        else:
-            return HardwareProfile.LOW_VRAM
+        # Determine profile based on VRAM thresholds
+        if vram_gb >= 16.0:  # High-end GPUs (RTX 4080, A100, etc.)
+            profile = HardwareProfile.HIGH_DETAIL
+            logger.info(f"Profile: HIGH_DETAIL ({vram_gb:.1f}GB VRAM >= 16GB)")
+        elif vram_gb >= 10.0:  # Mid-range GPUs (RTX 3080, 4070, etc.)
+            profile = HardwareProfile.BALANCED
+            logger.info(f"Profile: BALANCED (10GB <= {vram_gb:.1f}GB VRAM < 16GB)")
+        else:  # Low VRAM GPUs (< 10GB)
+            profile = HardwareProfile.LOW_VRAM
+            logger.info(f"Profile: LOW_VRAM ({vram_gb:.1f}GB VRAM < 10GB)")
+        
+        # Warning for very low VRAM
+        if vram_gb < 6.0:
+            logger.warning(
+                f"Very low VRAM detected ({vram_gb:.1f}GB). "
+                "Consider using CPU mode or expect reduced performance."
+            )
+        
+        return profile
     
     @staticmethod
     def get_profile_settings(profile: Optional[HardwareProfile] = None) -> ProfileSettings:

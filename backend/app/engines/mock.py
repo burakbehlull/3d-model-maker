@@ -35,29 +35,66 @@ class MockEngine(BaseEngine):
     async def generate(
         self,
         params: JobParameters,
-        progress_callback: Optional[Callable[[float, str], None]] = None
+        progress_callback: Optional[Callable[[float, str, Optional[str]], None]] = None
     ) -> JobResult:
-        """Generate a mock 3D model"""
+        """Generate a mock 3D model with stage tracking"""
         
         self.validate_parameters(params)
         
         start_time = time.time()
         
-        # Simulate generation with progress updates
-        steps = 5
-        for i in range(steps):
+        # Helper function for progress reporting with stage
+        def report_progress(progress: float, message: str, stage: str):
             if progress_callback:
-                progress = (i + 1) / steps
-                progress_callback(progress, f"Step {i + 1}/{steps}")
-            
-            await asyncio.sleep(0.5)  # Simulate work
+                # Try new signature with stage parameter
+                try:
+                    progress_callback(progress, message, stage)
+                except TypeError:
+                    # Fallback to old signature if stage parameter not supported
+                    progress_callback(progress, message)
+        
+        # Stage 1: Preprocessing (0-20%)
+        report_progress(0.0, "Preprocessing input...", "preprocessing")
+        await asyncio.sleep(0.5)
+        report_progress(0.2, "Preprocessing complete", "preprocessing")
+        
+        # Stage 2: Generating mesh (20-60%)
+        report_progress(0.2, "Generating 3D mesh...", "generating_mesh")
+        await asyncio.sleep(1.0)
+        report_progress(0.4, "Building geometry...", "generating_mesh")
+        await asyncio.sleep(0.5)
+        report_progress(0.6, "Mesh generation complete", "generating_mesh")
+        
+        # Stage 3: Texturing (60-85%) - only if with_texture
+        if params.with_texture:
+            report_progress(0.6, "Generating textures...", "texturing")
+            await asyncio.sleep(0.8)
+            report_progress(0.75, "Applying materials...", "texturing")
+            await asyncio.sleep(0.3)
+            report_progress(0.85, "Texturing complete", "texturing")
+        else:
+            report_progress(0.85, "Skipping textures", "texturing")
+        
+        # Stage 4: Exporting (85-100%)
+        report_progress(0.85, f"Exporting to {params.output_format}...", "exporting")
+        await asyncio.sleep(0.4)
         
         # Create a simple output file
         output_dir = settings.storage_outputs
         output_file = output_dir / f"mock_model_{int(time.time())}.{params.output_format}"
         
         # Write a minimal file (in production, this would be actual 3D data)
-        output_file.write_text(f"Mock {params.output_format.upper()} file\nPrompt: {params.prompt or 'N/A'}")
+        content = [
+            f"Mock {params.output_format.upper()} file",
+            f"Prompt: {params.prompt or 'N/A'}",
+            f"Images: {len(params.input_images or [])}",
+            f"Quality: {params.quality}",
+            f"Mesh Detail: {params.mesh_detail}",
+            f"With Texture: {params.with_texture}",
+        ]
+        output_file.write_text("\n".join(content))
+        
+        report_progress(1.0, "Export complete", "exporting")
         
         generation_time = time.time() - start_time
         
@@ -69,6 +106,7 @@ class MockEngine(BaseEngine):
             metadata={
                 "engine": self.name,
                 "prompt": params.prompt,
+                "quality": params.quality,
                 "is_mock": True,
             }
         )

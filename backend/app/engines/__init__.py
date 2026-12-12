@@ -4,6 +4,7 @@ from typing import Dict, Optional, List
 from loguru import logger
 
 from app.engines.base import BaseEngine
+from app.engines.abstract_generators import Base3DGenerator, BasePromptToImage, PromptTo3DPipeline
 from app.engines.mock import MockEngine
 
 # Registry of available engines
@@ -35,4 +36,12 @@ register_engine(MockEngine())
 # register_engine(NeRFEngine())
 
 
-__all__ = ["register_engine", "get_engine", "list_engines", "BaseEngine"]
+__all__ = [
+    "register_engine",
+    "get_engine",
+    "list_engines",
+    "BaseEngine",
+    "Base3DGenerator",
+    "BasePromptToImage",
+    "PromptTo3DPipeline",
+]

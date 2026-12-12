@@ -1,7 +1,7 @@
 """Job-related models"""
 
 from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from enum import Enum
 from datetime import datetime
 import uuid
@@ -9,8 +9,11 @@ import uuid
 
 class JobStatus(str, Enum):
     """Job status states"""
-    PENDING = "pending"
-    RUNNING = "running"
+    QUEUED = "queued"
+    PREPROCESSING = "preprocessing"
+    GENERATING_MESH = "generating_mesh"
+    TEXTURING = "texturing"
+    EXPORTING = "exporting"
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
@@ -27,13 +30,21 @@ class JobParameters(BaseModel):
     guidance_scale: Optional[float] = 7.5
     num_inference_steps: Optional[int] = 50
     
-    # Input files
-    input_file: Optional[str] = None
+    # Image-to-3D parameters
+    input_images: Optional[List[str]] = None  # Multiple images support
     reference_image: Optional[str] = None
+    
+    # Quality settings
+    quality: str = "medium"  # low, medium, high, ultra
+    texture_resolution: Optional[int] = 1024
+    mesh_detail: str = "medium"  # low, medium, high
     
     # Output settings
     resolution: Optional[int] = 1024
     with_texture: bool = True
+    
+    # Hardware profile override (optional)
+    hardware_profile: Optional[str] = None  # low_vram, balanced, high_detail
     
     # Additional engine-specific params
     extra_params: Dict[str, Any] = Field(default_factory=dict)
@@ -51,7 +62,7 @@ class JobResult(BaseModel):
 class Job(BaseModel):
     """Job model"""
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    status: JobStatus = JobStatus.PENDING
+    status: JobStatus = JobStatus.QUEUED
     parameters: JobParameters
     result: Optional[JobResult] = None
     
@@ -60,6 +71,7 @@ class Job(BaseModel):
     completed_at: Optional[datetime] = None
     
     progress: float = 0.0  # 0.0 to 1.0
+    current_stage: Optional[str] = None  # Current processing stage
     message: Optional[str] = None
     error: Optional[str] = None
     
@@ -67,7 +79,7 @@ class Job(BaseModel):
         json_schema_extra = {
             "example": {
                 "id": "550e8400-e29b-41d4-a716-446655440000",
-                "status": "pending",
+                "status": "queued",
                 "parameters": {
                     "engine": "mock",
                     "output_format": "glb",

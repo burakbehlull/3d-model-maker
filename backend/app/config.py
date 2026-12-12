@@ -20,9 +20,9 @@ class Settings(BaseSettings):
     # Hardware
     hardware_profile: str = "auto"  # auto, low_vram, balanced, high_detail
     force_cpu: bool = False
-    low_vram_threshold: int = 4  # GB
-    balanced_vram_threshold: int = 8  # GB
-    high_vram_threshold: int = 12  # GB
+    low_vram_threshold: float = 8.0  # GB - Below this uses low_vram profile
+    balanced_vram_threshold: float = 10.0  # GB - deprecated, kept for compatibility  
+    high_vram_threshold: float = 16.0  # GB - Above this uses high_detail profile
     
     # Job Queue
     max_concurrent_jobs: int = 2
