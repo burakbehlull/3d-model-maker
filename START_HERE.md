@@ -14,15 +14,33 @@ setup.bat
 run-backend.bat
 ```
 
-Tarayıcıda aç: **http://127.0.0.1:8000/docs**
+✅ Backend çalışıyor: **http://127.0.0.1:8000/docs**
 
-### 3️⃣ Frontend'i Başlat (Opsiyonel)
+### 3️⃣ Frontend'i Başlat
 Çift tıkla:
 ```
 run-frontend.bat
 ```
 
-Tarayıcıda aç: **http://localhost:5173**
+✅ Frontend çalışıyor: **http://localhost:5173**
+
+---
+
+## 📝 Notlar
+
+### ⚠️ Backend Emoji Hatası Düzeltildi
+Eğer backend'de Unicode hataları görürseniz, bu düzeltildi. Backend'i yeniden başlatın:
+- Backend penceresinde `Ctrl+C`
+- `run-backend.bat` çift tıkla
+
+### 📦 Frontend Build (Opsiyonel)
+Backend'in frontend'i serve etmesini istiyorsanız:
+```
+cd frontend
+build.bat
+```
+
+Sonra backend: **http://127.0.0.1:8000/app**
 
 ---
 

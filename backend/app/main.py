@@ -16,12 +16,14 @@ logger.add(
     sys.stdout,
     format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan> - <level>{message}</level>",
     level=settings.log_level,
+    encoding='utf-8',
 )
 logger.add(
     settings.log_file,
     rotation="10 MB",
     retention="1 week",
     level=settings.log_level,
+    encoding='utf-8',
 )
 
 # Create FastAPI app
@@ -46,16 +48,16 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup_event():
     """Initialize application on startup"""
-    logger.info("🚀 Starting Universal 3D Studio Backend")
-    logger.info(f"📁 Storage paths: uploads={settings.storage_uploads}, outputs={settings.storage_outputs}")
-    logger.info(f"⚙️  Hardware profile: {settings.hardware_profile}")
+    logger.info("Starting Universal 3D Studio Backend")
+    logger.info(f"Storage paths: uploads={settings.storage_uploads}, outputs={settings.storage_outputs}")
+    logger.info(f"Hardware profile: {settings.hardware_profile}")
     settings.ensure_directories()
     
 
 @app.on_event("shutdown")
 async def shutdown_event():
     """Cleanup on shutdown"""
-    logger.info("👋 Shutting down Universal 3D Studio Backend")
+    logger.info("Shutting down Universal 3D Studio Backend")
 
 
 @app.get("/health")
@@ -89,9 +91,9 @@ app.include_router(api_v1_router, prefix="/api/v1")
 # This allows the backend to serve the web dashboard
 try:
     app.mount("/app", StaticFiles(directory="../frontend/dist", html=True), name="frontend")
-    logger.info("📦 Serving frontend from /app")
+    logger.info("Serving frontend from /app")
 except Exception as e:
-    logger.warning(f"⚠️  Frontend not mounted (build may not exist): {e}")
+    logger.warning(f"Frontend not mounted (build may not exist): {e}")
 
 
 if __name__ == "__main__":
