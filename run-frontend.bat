@@ -2,6 +2,7 @@
 echo ========================================
 echo Starting Frontend Dev Server
 echo ========================================
+title Frontend Dev Server
 echo.
 echo Checking dependencies...
 if not exist "node_modules" (

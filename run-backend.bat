@@ -2,6 +2,7 @@
 echo ========================================
 echo Starting Backend Server
 echo ========================================
+title Backend Server
 echo.
 echo Backend URL: http://127.0.0.1:8000
 echo API Docs: http://127.0.0.1:8000/docs
