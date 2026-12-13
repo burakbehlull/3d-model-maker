@@ -35,6 +35,13 @@ register_engine(MockEngine())
 MOCK_MODE = os.getenv("MOCK_3D_ENGINE", "false").lower() == "true"
 
 if not MOCK_MODE:
+    # Try to register TripoSR (GPU required)
+    try:
+        from app.engines.adapters.triposr_adapter import TripoSRAdapter
+        register_engine(TripoSRAdapter())
+    except Exception as e:
+        logger.info(f"TripoSR adapter not available: {e}")
+    
     # Try to register Trellis
     try:
         from app.engines.adapters.trellis_adapter import TrellisAdapter

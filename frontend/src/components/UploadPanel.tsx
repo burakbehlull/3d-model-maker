@@ -135,6 +135,29 @@ export function UploadPanel({ onGenerate, isGenerating }: UploadPanelProps) {
 
       {/* Settings */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {/* Engine Selection */}
+        <div>
+          <label className="block text-sm font-medium mb-2">
+            AI Engine
+          </label>
+          <select
+            value={engine}
+            onChange={(e) => setEngine(e.target.value)}
+            className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-600"
+          >
+            <option value="mock">Mock (Test Only)</option>
+            <option value="triposr">TripoSR (GPU - Fast & Good)</option>
+            <option value="trellis">Trellis (GPU - Gaussian Splatting)</option>
+            <option value="hunyuan3d">Hunyuan3D (GPU - Best Quality)</option>
+          </select>
+          <p className="text-xs text-gray-500 mt-1">
+            {engine === 'mock' && '⚠️ Test mode - generates simple cube'}
+            {engine === 'triposr' && '✅ Requires GPU (4-8 GB VRAM) - 10-30 seconds'}
+            {engine === 'trellis' && '✅ Requires GPU (8-16 GB VRAM) - 1-5 minutes'}
+            {engine === 'hunyuan3d' && '✅ Requires GPU (12-24 GB VRAM) - 5-15 minutes'}
+          </p>
+        </div>
+
         {/* Hardware Profile */}
         <div>
           <label className="block text-sm font-medium mb-2">
