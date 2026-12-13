@@ -85,18 +85,20 @@ class TripoSRAdapter(BaseEngine):
             except ImportError:
                 raise ImportError(
                     "TripoSR not installed. Install with:\n"
-                    "pip install triposr\n"
-                    "or\n"
-                    "pip install -r requirements-gpu.txt"
+                    "  pip install git+https://github.com/VAST-AI-Research/TripoSR.git\n"
+                    "or run:\n"
+                    "  setup-triposr.bat"
                 )
             
-            # Load model
+            # Load model from HuggingFace
+            logger.info("Downloading TripoSR model from HuggingFace (first time only)...")
             self._model = TSR.from_pretrained(
                 "stabilityai/TripoSR",
                 config_name="config.yaml",
                 weight_name="model.ckpt",
             )
             
+            # Set chunk size for memory efficiency
             self._model.renderer.set_chunk_size(8192)
             self._model.to(self._device)
             
