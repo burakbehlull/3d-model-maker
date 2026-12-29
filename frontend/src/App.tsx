@@ -6,12 +6,13 @@ import { JobPanel } from './components/JobPanel';
 import { HardwarePanel } from './components/HardwarePanel';
 import { SettingsPanel } from './components/SettingsPanel';
 import { UploadPanel } from './components/UploadPanel';
+import { ModelsPanel } from './components/ModelsPanel';
 import { useIsTauri } from './hooks/useIsTauri';
 import { jobsApi } from './lib/api';
 import type { ExportFormat, Job } from './types';
 
 function App() {
-  const [activePanel, setActivePanel] = useState<'upload' | 'jobs' | 'hardware' | 'settings'>('upload');
+  const [activePanel, setActivePanel] = useState<'upload' | 'jobs' | 'models' | 'hardware' | 'settings'>('upload');
   const [currentModelUrl, setCurrentModelUrl] = useState<string | undefined>(undefined);
   const [currentJobId, setCurrentJobId] = useState<string | undefined>(undefined);
   const isTauri = useIsTauri();
@@ -109,6 +110,7 @@ function App() {
               />
             )}
             {activePanel === 'jobs' && <JobPanel />}
+            {activePanel === 'models' && <ModelsPanel />}
             {activePanel === 'hardware' && <HardwarePanel />}
             {activePanel === 'settings' && <SettingsPanel />}
           </div>

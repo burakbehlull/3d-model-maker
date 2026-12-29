@@ -55,6 +55,13 @@ if not MOCK_MODE:
         register_engine(Hunyuan3DAdapter())
     except Exception as e:
         logger.info(f"Hunyuan3D adapter not available: {e}")
+
+    # Register Cloud 3D API adapter (Tripo / Meshy)
+    try:
+        from app.engines.adapters.cloud_3d_adapter import Cloud3DEngineAdapter
+        register_engine(Cloud3DEngineAdapter())
+    except Exception as e:
+        logger.info(f"Cloud 3D adapter not available: {e}")
 else:
     logger.info("MOCK_3D_ENGINE=true: Only MockEngine will be available")
 

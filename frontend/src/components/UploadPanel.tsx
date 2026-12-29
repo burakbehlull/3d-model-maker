@@ -1,11 +1,13 @@
 import { useState, useRef } from 'react';
-import { Upload, X, Image as ImageIcon, Settings } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Settings, Sparkles, Loader2 } from 'lucide-react';
 import clsx from 'clsx';
-import type { ImageUpload, HardwareProfile } from '@/types';
+import { aiApi } from '@/lib/api';
+import type { ImageUpload, HardwareProfile, ImageAnalysisResult } from '@/types';
 
 interface UploadPanelProps {
   onGenerate: (params: {
     images: File[];
+    engine?: string;
     hardware_profile?: HardwareProfile;
     texture_resolution?: number;
     with_background_removal?: boolean;
@@ -22,6 +24,9 @@ export function UploadPanel({ onGenerate, isGenerating }: UploadPanelProps) {
   const [withBackgroundRemoval, setWithBackgroundRemoval] = useState(true);
   const [qualityPreset, setQualityPreset] = useState<'fast' | 'balanced' | 'quality'>('balanced');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [analyzingAi, setAnalyzingAi] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<ImageAnalysisResult | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = (files: FileList | null) => {
@@ -149,14 +154,65 @@ export function UploadPanel({ onGenerate, isGenerating }: UploadPanelProps) {
             <option value="triposr">TripoSR (GPU - Fast & Good)</option>
             <option value="trellis">Trellis (GPU - Gaussian Splatting)</option>
             <option value="hunyuan3d">Hunyuan3D (GPU - Best Quality)</option>
+            <option value="cloud_3d">Cloud 3D (Tripo AI / Meshy API)</option>
           </select>
           <p className="text-xs text-gray-500 mt-1">
             {engine === 'mock' && '⚠️ Test mode - generates simple cube'}
             {engine === 'triposr' && '✅ Requires GPU (4-8 GB VRAM) - 10-30 seconds'}
             {engine === 'trellis' && '✅ Requires GPU (8-16 GB VRAM) - 1-5 minutes'}
             {engine === 'hunyuan3d' && '✅ Requires GPU (12-24 GB VRAM) - 5-15 minutes'}
+            {engine === 'cloud_3d' && '☁️ Uses API key from Modeller tab (no local GPU needed)'}
           </p>
         </div>
+
+        {/* AI Image & Pattern Analysis */}
+        {images.length > 0 && (
+          <div className="p-3 bg-gray-900/60 border border-gray-700 rounded-lg space-y-2">
+            <button
+              type="button"
+              disabled={analyzingAi}
+              onClick={async () => {
+                setAnalyzingAi(true);
+                setAiError(null);
+                try {
+                  const res = await aiApi.analyzeImage(images[0].file);
+                  setAiAnalysis(res);
+                  if (res.recommended_3d_settings?.texture_resolution) {
+                    setTextureResolution(Number(res.recommended_3d_settings.texture_resolution));
+                  }
+                  if (typeof res.recommended_3d_settings?.background_removal === 'boolean') {
+                    setWithBackgroundRemoval(res.recommended_3d_settings.background_removal);
+                  }
+                } catch (err: any) {
+                  setAiError(err?.response?.data?.detail || err?.message || 'AI analizi başarısız.');
+                } finally {
+                  setAnalyzingAi(false);
+                }
+              }}
+              className="w-full py-2 px-3 bg-indigo-600/80 hover:bg-indigo-600 disabled:bg-gray-700 text-white text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+            >
+              {analyzingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              AI ile Desen & Malzeme Analizi Yap
+            </button>
+
+            {aiError && <p className="text-xs text-red-400">{aiError}</p>}
+
+            {aiAnalysis && (
+              <div className="text-xs space-y-1.5 pt-1">
+                <div className="flex justify-between font-medium text-indigo-300">
+                  <span>{aiAnalysis.object_category}</span>
+                  <span className="text-gray-400">{aiAnalysis.symmetry}</span>
+                </div>
+                <p className="text-gray-300">{aiAnalysis.summary}</p>
+                {aiAnalysis.surface_patterns.length > 0 && (
+                  <p className="text-gray-400">
+                    Desenler: <span className="text-gray-200">{aiAnalysis.surface_patterns.join(', ')}</span>
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Hardware Profile */}
         <div>

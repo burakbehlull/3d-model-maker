@@ -1,16 +1,17 @@
-import { Upload, Layers, Settings, Cpu, FileBox } from 'lucide-react';
+import { Upload, Layers, Settings, Cpu, FileBox, Brain } from 'lucide-react';
 import clsx from 'clsx';
 
 interface SidebarProps {
-  activePanel: 'upload' | 'jobs' | 'hardware' | 'settings';
-  onPanelChange: (panel: 'upload' | 'jobs' | 'hardware' | 'settings') => void;
+  activePanel: 'upload' | 'jobs' | 'models' | 'hardware' | 'settings';
+  onPanelChange: (panel: 'upload' | 'jobs' | 'models' | 'hardware' | 'settings') => void;
 }
 
 export function Sidebar({ activePanel, onPanelChange }: SidebarProps) {
   const buttons = [
-    { id: 'upload' as const, icon: Upload, label: 'Create' },
-    { id: 'jobs' as const, icon: Layers, label: 'Jobs' },
-    { id: 'hardware' as const, icon: Cpu, label: 'Hardware' },
+    { id: 'upload' as const, icon: Upload, label: 'Oluştur' },
+    { id: 'jobs' as const, icon: Layers, label: 'İşler' },
+    { id: 'models' as const, icon: Brain, label: 'Modeller' },
+    { id: 'hardware' as const, icon: Cpu, label: 'Donanım' },
   ];
 
   return (

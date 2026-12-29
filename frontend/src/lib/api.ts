@@ -1,5 +1,17 @@
 import axios from 'axios';
-import type { Job, JobParameters, HardwareInfo, ProfileSettings, ImageTo3DParams, ExportFormat } from '@/types';
+import type {
+  Job,
+  JobParameters,
+  HardwareInfo,
+  ProfileSettings,
+  ImageTo3DParams,
+  ExportFormat,
+  AIProviderConfig,
+  AIConfigResponse,
+  ConnectionTestResult,
+  ImageAnalysisResult,
+  ModelAnalysisResult,
+} from '@/types';
 
 // Auto-detect API base URL
 const getApiBaseUrl = () => {
@@ -121,6 +133,58 @@ export const enginesApi = {
 
   get: async (name: string) => {
     const response = await api.get(`/api/v1/engines/${name}`);
+    return response.data;
+  },
+};
+
+// AI Analyzer & Model Management API
+export const aiApi = {
+  getConfig: async (): Promise<AIConfigResponse> => {
+    const response = await api.get('/api/v1/ai/config');
+    return response.data;
+  },
+
+  saveConfig: async (config: AIProviderConfig): Promise<AIConfigResponse> => {
+    const response = await api.post('/api/v1/ai/config', config);
+    return response.data;
+  },
+
+  listOllamaModels: async (baseUrl?: string): Promise<{ connected: boolean; models: string[]; error?: string }> => {
+    const response = await api.get('/api/v1/ai/ollama-models', {
+      params: baseUrl ? { base_url: baseUrl } : undefined,
+    });
+    return response.data;
+  },
+
+  testConnection: async (payload: {
+    provider: string;
+    model: string;
+    api_key?: string;
+    base_url?: string;
+    use_saved_key?: boolean;
+  }): Promise<ConnectionTestResult> => {
+    const response = await api.post('/api/v1/ai/test-connection', payload);
+    return response.data;
+  },
+
+  analyzeImage: async (image: File): Promise<ImageAnalysisResult> => {
+    const formData = new FormData();
+    formData.append('image', image);
+    const response = await api.post('/api/v1/ai/analyze-image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  analyzeModel: async (model: File, previewImage?: File): Promise<ModelAnalysisResult> => {
+    const formData = new FormData();
+    formData.append('model', model);
+    if (previewImage) {
+      formData.append('preview_image', previewImage);
+    }
+    const response = await api.post('/api/v1/ai/analyze-model', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return response.data;
   },
 };

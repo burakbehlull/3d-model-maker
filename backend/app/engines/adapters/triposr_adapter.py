@@ -132,6 +132,19 @@ class TripoSRAdapter(BaseEngine):
             image_path = params.input_images[0]
             image = Image.open(image_path).convert("RGB")
             
+            # Background removal for clean 3D geometry
+            if getattr(params, "with_background_removal", True):
+                try:
+                    from app.preprocessing import BackgroundRemover
+                    remover = BackgroundRemover()
+                    rgba = remover.remove_background(image)
+                    bg = Image.new("RGB", rgba.size, (127, 127, 127))
+                    bg.paste(rgba, mask=rgba.split()[3] if rgba.mode == "RGBA" else None)
+                    image = bg
+                    logger.info("Applied background removal before TripoSR inference")
+                except Exception as bg_err:
+                    logger.warning(f"Background removal skipped: {bg_err}")
+            
             # Resize to optimal size
             max_size = 512  # TripoSR optimal input
             image.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)

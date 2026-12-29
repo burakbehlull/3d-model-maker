@@ -97,6 +97,79 @@ export type ViewMode = 'pbr' | 'wireframe' | 'matcap';
 // Export formats
 export type ExportFormat = 'glb' | 'stl' | 'obj' | 'ply' | '3mf';
 
+// AI Model & Analysis types
+export type AIProviderType = 'ollama' | 'gemini' | 'openai' | 'claude';
+
+export interface AIProviderConfig {
+  provider: AIProviderType;
+  model: string;
+  api_key?: string;
+  base_url?: string;
+  tripo_api_key?: string;
+  meshy_api_key?: string;
+}
+
+export interface AIConfigResponse {
+  provider: AIProviderType;
+  model: string;
+  base_url?: string;
+  has_api_key: boolean;
+  api_key_masked?: string;
+  has_tripo_key: boolean;
+  tripo_api_key_masked?: string;
+  has_meshy_key: boolean;
+  meshy_api_key_masked?: string;
+}
+
+export interface ConnectionTestResult {
+  connected: boolean;
+  provider: AIProviderType;
+  model: string;
+  supports_vision: boolean;
+  vision_verified: boolean;
+  latency_ms?: number;
+  message: string;
+  details?: string;
+}
+
+export interface MaterialSpec {
+  name: string;
+  surface_type: string;
+  estimated_roughness: number;
+  estimated_metallic: number;
+  notes?: string;
+}
+
+export interface ImageAnalysisResult {
+  object_category: string;
+  summary: string;
+  symmetry: string;
+  materials: MaterialSpec[];
+  surface_patterns: string[];
+  quality_warnings: string[];
+  recommended_3d_settings: Record<string, any>;
+  provider: string;
+  model: string;
+  raw_response?: string;
+}
+
+export interface MeshStats {
+  vertices: number;
+  faces: number;
+  is_watertight: boolean;
+  has_uvs: boolean;
+  has_vertex_colors: boolean;
+  has_materials: boolean;
+  bounding_box: number[];
+  file_format: string;
+}
+
+export interface ModelAnalysisResult {
+  mesh_stats: MeshStats;
+  ai_review?: ImageAnalysisResult;
+  improvement_tips: string[];
+}
+
 // Upload types
 export interface ImageUpload {
   file: File;
