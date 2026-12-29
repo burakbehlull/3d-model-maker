@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Query
 from fastapi.responses import FileResponse
 from typing import List, Optional
 from loguru import logger
+import json
 import shutil
 from pathlib import Path
 
@@ -25,6 +26,7 @@ async def create_image_to_3d_job(
     output_format: str = Form("glb", description="Output format: glb, stl, obj, ply"),
     with_texture: bool = Form(True, description="Include textures in output"),
     hardware_profile: Optional[str] = Form(None, description="Override hardware profile: low_vram, balanced, high_detail"),
+    ai_analysis: Optional[str] = Form(None, description="Optional JSON from AI image analysis"),
 ):
     """
     Create a new image-to-3D generation job
@@ -59,16 +61,41 @@ async def create_image_to_3d_job(
             image_paths.append(str(upload_path))
             logger.info(f"Uploaded image: {upload_path}")
         
+        extra_params = {}
+        enriched_prompt = None
+        if ai_analysis:
+            try:
+                parsed_ai = json.loads(ai_analysis)
+                extra_params["ai_analysis"] = parsed_ai
+                # Build an enriched prompt from AI analysis for engines that support text/PBR hints
+                parts = []
+                if parsed_ai.get("object_category"):
+                    parts.append(str(parsed_ai["object_category"]))
+                if parsed_ai.get("summary"):
+                    parts.append(str(parsed_ai["summary"]))
+                if parsed_ai.get("surface_patterns"):
+                    parts.append("Patterns: " + ", ".join(map(str, parsed_ai["surface_patterns"])))
+                if parsed_ai.get("materials"):
+                    mats = [m.get("name", "") for m in parsed_ai["materials"] if isinstance(m, dict)]
+                    if mats:
+                        parts.append("Materials: " + ", ".join(mats))
+                enriched_prompt = " | ".join(parts) if parts else None
+                logger.info(f"Attached AI analysis to job: {enriched_prompt}")
+            except Exception as parse_err:
+                logger.warning(f"Failed to parse ai_analysis JSON: {parse_err}")
+
         # Create job parameters
         params = JobParameters(
             engine=engine,
             output_format=output_format,
             input_images=image_paths,
+            prompt=enriched_prompt,
             quality=quality,
             texture_resolution=texture_resolution,
             mesh_detail=mesh_detail,
             with_texture=with_texture,
             hardware_profile=hardware_profile,
+            extra_params=extra_params,
         )
         
         # Validate output format

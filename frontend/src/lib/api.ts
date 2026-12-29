@@ -73,6 +73,9 @@ export const jobsApi = {
     if (params.quality_preset) {
       formData.append('quality_preset', params.quality_preset);
     }
+    if ((params as any).ai_analysis) {
+      formData.append('ai_analysis', JSON.stringify((params as any).ai_analysis));
+    }
     
     const response = await api.post('/api/v1/jobs/image-to-3d', formData, {
       headers: {

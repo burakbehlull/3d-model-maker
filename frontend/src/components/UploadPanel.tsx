@@ -12,13 +12,14 @@ interface UploadPanelProps {
     texture_resolution?: number;
     with_background_removal?: boolean;
     quality_preset?: 'fast' | 'balanced' | 'quality';
+    ai_analysis?: ImageAnalysisResult | null;
   }) => void;
   isGenerating: boolean;
 }
 
 export function UploadPanel({ onGenerate, isGenerating }: UploadPanelProps) {
   const [images, setImages] = useState<ImageUpload[]>([]);
-  const [engine, setEngine] = useState<string>('mock'); // Add engine selection
+  const [engine, setEngine] = useState<string>('triposr'); // Default to real GPU engine instead of mock
   const [hardwareProfile, setHardwareProfile] = useState<HardwareProfile>('balanced');
   const [textureResolution, setTextureResolution] = useState(1024);
   const [withBackgroundRemoval, setWithBackgroundRemoval] = useState(true);
@@ -67,6 +68,7 @@ export function UploadPanel({ onGenerate, isGenerating }: UploadPanelProps) {
       texture_resolution: textureResolution,
       with_background_removal: withBackgroundRemoval,
       quality_preset: qualityPreset,
+      ai_analysis: aiAnalysis,
     });
   };
 
