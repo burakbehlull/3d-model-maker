@@ -62,6 +62,13 @@ if not MOCK_MODE:
         register_engine(Cloud3DEngineAdapter())
     except Exception as e:
         logger.info(f"Cloud 3D adapter not available: {e}")
+
+    # Register AI Direct Procedural 3D adapter (Qwen / Gemini / GPT / Claude)
+    try:
+        from app.engines.adapters.ai_procedural_adapter import AIProceduralEngineAdapter
+        register_engine(AIProceduralEngineAdapter())
+    except Exception as e:
+        logger.info(f"AI Procedural 3D adapter not available: {e}")
 else:
     logger.info("MOCK_3D_ENGINE=true: Only MockEngine will be available")
 

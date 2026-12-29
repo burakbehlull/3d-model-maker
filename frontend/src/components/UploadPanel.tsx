@@ -19,7 +19,7 @@ interface UploadPanelProps {
 
 export function UploadPanel({ onGenerate, isGenerating }: UploadPanelProps) {
   const [images, setImages] = useState<ImageUpload[]>([]);
-  const [engine, setEngine] = useState<string>('triposr'); // Default to real GPU engine instead of mock
+  const [engine, setEngine] = useState<string>('ai_procedural'); // Works directly with active Vision AI (Qwen/Gemini/GPT/Claude)
   const [hardwareProfile, setHardwareProfile] = useState<HardwareProfile>('balanced');
   const [textureResolution, setTextureResolution] = useState(1024);
   const [withBackgroundRemoval, setWithBackgroundRemoval] = useState(true);
@@ -152,17 +152,19 @@ export function UploadPanel({ onGenerate, isGenerating }: UploadPanelProps) {
             onChange={(e) => setEngine(e.target.value)}
             className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-600"
           >
-            <option value="mock">Mock (Test Only)</option>
-            <option value="triposr">TripoSR (GPU - Fast & Good)</option>
-            <option value="trellis">Trellis (GPU - Gaussian Splatting)</option>
-            <option value="hunyuan3d">Hunyuan3D (GPU - Best Quality)</option>
+            <option value="ai_procedural">AI Direct 3D (Qwen / Gemini / GPT / Claude)</option>
             <option value="cloud_3d">Cloud 3D (Tripo AI / Meshy API)</option>
+            <option value="triposr">TripoSR (Lokal GPU - Kurulum Gerekir)</option>
+            <option value="trellis">Trellis (Lokal GPU - Kurulum Gerekir)</option>
+            <option value="hunyuan3d">Hunyuan3D (Lokal GPU - Kurulum Gerekir)</option>
+            <option value="mock">Mock (Test Only)</option>
           </select>
           <p className="text-xs text-gray-500 mt-1">
+            {engine === 'ai_procedural' && '🤖 Modeller sekmesindeki aktif AI (Qwen/Gemini/GPT/Claude) ile doğrudan çok parçalı 3D model üretir'}
             {engine === 'mock' && '⚠️ Test mode - generates simple cube'}
-            {engine === 'triposr' && '✅ Requires GPU (4-8 GB VRAM) - 10-30 seconds'}
-            {engine === 'trellis' && '✅ Requires GPU (8-16 GB VRAM) - 1-5 minutes'}
-            {engine === 'hunyuan3d' && '✅ Requires GPU (12-24 GB VRAM) - 5-15 minutes'}
+            {engine === 'triposr' && '✅ Requires GPU + setup-triposr.bat (4-8 GB VRAM)'}
+            {engine === 'trellis' && '✅ Requires GPU + Trellis package (8-16 GB VRAM)'}
+            {engine === 'hunyuan3d' && '✅ Requires GPU + Hunyuan3D package (12-24 GB VRAM)'}
             {engine === 'cloud_3d' && '☁️ Uses API key from Modeller tab (no local GPU needed)'}
           </p>
         </div>
