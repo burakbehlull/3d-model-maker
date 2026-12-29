@@ -2,7 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::{Deserialize, Serialize};
-use sysinfo::{System, SystemExt};
+use sysinfo::System;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -77,7 +77,7 @@ fn detect_gpu_info() -> Vec<GpuInfo> {
     }]
 }
 
-fn determine_profile(gpu_info: &[GpuInfo], total_ram: u64) -> String {
+fn determine_profile(gpu_info: &[GpuInfo], _total_ram: u64) -> String {
     let total_vram: u64 = gpu_info.iter().map(|g| g.vram).sum();
     let vram_gb = total_vram / (1024 * 1024 * 1024);
 
@@ -92,25 +92,27 @@ fn determine_profile(gpu_info: &[GpuInfo], total_ram: u64) -> String {
 
 #[tauri::command]
 async fn start_backend(state: State<'_, AppState>) -> Result<String, String> {
-    let mut process_guard = state.backend_process.lock().unwrap();
-    
-    if process_guard.is_some() {
-        return Ok("Backend already running".to_string());
+    {
+        let mut process_guard = state.backend_process.lock().unwrap();
+
+        if process_guard.is_some() {
+            return Ok("Backend already running".to_string());
+        }
+
+        // Start Python backend
+        let backend_path = std::env::current_dir()
+            .map_err(|e| e.to_string())?
+            .join("../backend");
+
+        let child = std::process::Command::new("python")
+            .args(&["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"])
+            .current_dir(&backend_path)
+            .spawn()
+            .map_err(|e| format!("Failed to start backend: {}", e))?;
+
+        *process_guard = Some(child);
     }
 
-    // Start Python backend
-    let backend_path = std::env::current_dir()
-        .map_err(|e| e.to_string())?
-        .join("../backend");
-
-    let child = std::process::Command::new("python")
-        .args(&["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"])
-        .current_dir(&backend_path)
-        .spawn()
-        .map_err(|e| format!("Failed to start backend: {}", e))?;
-
-    *process_guard = Some(child);
-    
     // Wait a bit for backend to start
     tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
 
@@ -131,9 +133,11 @@ async fn stop_backend(state: State<'_, AppState>) -> Result<String, String> {
 
 #[tauri::command]
 async fn check_backend_status(state: State<'_, AppState>) -> Result<BackendStatus, String> {
-    let process_guard = state.backend_process.lock().unwrap();
-    let running = process_guard.is_some();
-    
+    let running = {
+        let process_guard = state.backend_process.lock().unwrap();
+        process_guard.is_some()
+    };
+
     let healthy = if running {
         // Try to ping backend
         match reqwest::get(format!("{}/health", state.backend_url)).await {
@@ -201,8 +205,6 @@ async fn open_in_browser(url: Option<String>) -> Result<(), String> {
 
 #[tauri::command]
 async fn open_folder_dialog() -> Result<Option<String>, String> {
-    use tauri_plugin_dialog::DialogExt;
-    
     // This is a simplified version - actual implementation would use the dialog plugin
     Ok(None)
 }
@@ -250,12 +252,12 @@ fn main() {
         .manage(app_state)
         .setup(|app| {
             // Create system tray
-            let show = MenuItem::with_id(app, "show", "Show Window", true, None::<&str>)?;
-            let start_backend = MenuItem::with_id(app, "start_backend", "Start Backend", true, None::<&str>)?;
-            let stop_backend = MenuItem::with_id(app, "stop_backend", "Stop Backend", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let show_item = MenuItem::with_id(app, "show", "Show Window", true, None::<&str>)?;
+            let start_backend_item = MenuItem::with_id(app, "start_backend", "Start Backend", true, None::<&str>)?;
+            let stop_backend_item = MenuItem::with_id(app, "stop_backend", "Stop Backend", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             
-            let menu = Menu::with_items(app, &[&show, &start_backend, &stop_backend, &quit])?;
+            let menu = Menu::with_items(app, &[&show_item, &start_backend_item, &stop_backend_item, &quit_item])?;
 
             let _tray = TrayIconBuilder::new()
                 .menu(&menu)

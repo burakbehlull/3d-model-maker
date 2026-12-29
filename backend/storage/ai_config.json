@@ -1,0 +1,8 @@
+{
+  "provider": "ollama",
+  "model": "qwen3.5:9b",
+  "api_key": null,
+  "base_url": "http://localhost:11434",
+  "tripo_api_key": null,
+  "meshy_api_key": null
+}
