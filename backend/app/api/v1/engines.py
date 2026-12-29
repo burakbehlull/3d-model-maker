@@ -17,6 +17,31 @@ class EngineInfo(BaseModel):
     capabilities: EngineCapabilities
 
 
+def _resolve_capabilities(engine) -> EngineCapabilities:
+    caps = getattr(engine, "capabilities", None)
+    if isinstance(caps, EngineCapabilities):
+        return caps
+    if callable(getattr(engine, "get_capabilities", None)):
+        raw = engine.get_capabilities()
+        if isinstance(raw, EngineCapabilities):
+            return raw
+        if isinstance(raw, dict):
+            return EngineCapabilities(
+                supported_formats=raw.get("supported_formats", ["glb", "obj", "stl"]),
+                max_resolution=raw.get("max_resolution", 2048),
+                supports_texture=raw.get("supports_textures", raw.get("supports_texture", True)),
+                supports_image_input=raw.get("supports_image_input", True),
+                gpu_required=raw.get("requires_gpu", raw.get("gpu_required", True)),
+            )
+    return EngineCapabilities(
+        supported_formats=["glb", "obj", "stl", "ply"],
+        max_resolution=2048,
+        supports_texture=True,
+        supports_image_input=True,
+        gpu_required=True,
+    )
+
+
 @router.get("", response_model=List[EngineInfo])
 async def list_available_engines():
     """List all available 3D engines"""
@@ -26,7 +51,7 @@ async def list_available_engines():
         EngineInfo(
             name=engine.name,
             display_name=engine.display_name,
-            capabilities=engine.capabilities,
+            capabilities=_resolve_capabilities(engine),
         )
         for engine in engines
     ]
@@ -43,5 +68,5 @@ async def get_engine_info(engine_name: str):
     return EngineInfo(
         name=engine.name,
         display_name=engine.display_name,
-        capabilities=engine.capabilities,
+        capabilities=_resolve_capabilities(engine),
     )
