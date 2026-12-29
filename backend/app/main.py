@@ -14,12 +14,12 @@ from app.api.v1 import router as api_v1_router
 import locale
 import io
 
-# Set UTF-8 for Windows console
+# Set UTF-8 for Windows console without detaching stdout buffer
 if sys.platform == 'win32':
     try:
-        import codecs
-        sys.stdout = codecs.getwriter('utf-8')(sys.stdout.detach())
-    except:
+        if hasattr(sys.stdout, 'reconfigure'):
+            sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
         pass
 
 logger.remove()

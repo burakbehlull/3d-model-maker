@@ -15,10 +15,10 @@ import type {
 
 // Auto-detect API base URL
 const getApiBaseUrl = () => {
-  // Check if running in Tauri
+  // Check if running in Tauri v1/v2 or Tauri dev server (port 1420)
   // @ts-ignore
-  if (window.__TAURI__) {
-    return 'http://localhost:8000';
+  if (window.__TAURI__ || window.__TAURI_INTERNALS__ || window.location.port === '1420' || window.location.protocol === 'tauri:') {
+    return 'http://127.0.0.1:8000';
   }
   
   // In web mode, use relative path (proxied by Vite)

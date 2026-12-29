@@ -27,7 +27,7 @@ function App() {
 
   // Auto-load completed model
   useEffect(() => {
-    if (jobs.length === 0) return;
+    if (!Array.isArray(jobs) || jobs.length === 0) return;
 
     // Find most recent completed job
     const completedJob = jobs.find((job: Job) => 
